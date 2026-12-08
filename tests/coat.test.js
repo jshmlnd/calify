@@ -39,5 +39,7 @@ for (const f of ['wide', 'tall']) test(`${f}: the patch holds the controls, noth
     for (const pt of grid(L.controls)) assert.ok(inside(p, pt), `song${i}: controls point ${pt} off the patch`)
     for (const pt of grid(L.title)) for (const b of [g, p, s]) assert.ok(!inside(b, pt), `song${i}: title point ${pt} covered`)
     assert.ok(Math.min(...g.map(q => q[0])) < 0, `song${i}: ginger stays on screen`)
+    if (L.listeners) for (const pt of grid(L.listeners)) assert.ok(inside(p, pt), `song${i}: listeners point ${pt} off the patch`)
+    for (const pt of grid(L.art)) assert.ok(!inside(s, pt), `song${i}: spot covers art point ${pt}`)
   }
 })

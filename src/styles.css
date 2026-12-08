@@ -502,7 +502,7 @@ kbd { font: 600 11px var(--font); color: var(--sub); border: 1px solid var(--s2)
 .coat-ginger { fill: var(--accent); }
 .coat-patch { fill: var(--coat-patch); }
 /* Controls that sit on the contrast patch take the ground's colour. */
-.on-patch { --text: var(--coat-ground); --sub: color-mix(in srgb, var(--coat-ground) 72%, var(--coat-patch)); --s3: color-mix(in srgb, var(--coat-ground) 22%, var(--coat-patch)); color: var(--text); }
+.on-patch, .m-np .np-listeners { --text: var(--coat-ground); --sub: color-mix(in srgb, var(--coat-ground) 72%, var(--coat-patch)); --s3: color-mix(in srgb, var(--coat-ground) 22%, var(--coat-patch)); color: var(--text); }
 .on-patch .icon-btn.tog.on { color: var(--text); }
 .on-patch .play-btn { background: var(--coat-ground); color: var(--coat-patch); }
 .on-patch .slider-fill, .on-patch .slider-knob { background: var(--coat-ground); }
@@ -516,6 +516,7 @@ kbd { font: 600 11px var(--font); color: var(--sub); border: 1px solid var(--s2)
 .np-listeners { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; color: var(--sub); }
 .np-faces { display: flex; }
 .np-faces .avatar { box-shadow: 0 0 0 2px var(--coat-ground); }
+.m-np .np-faces .avatar { box-shadow: 0 0 0 2px var(--coat-patch); }
 .np-faces .avatar + .avatar { margin-left: -8px; }
 
 .fs { position: fixed; inset: 0; z-index: 90; overflow: hidden; }

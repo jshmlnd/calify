@@ -6,7 +6,7 @@
 export const BOX = { wide: [160, 100], tall: [100, 216] }
 export const LAYOUT = {
   wide: { art: [12, 14, 56, 58], title: [84, 16, 156, 66], controls: [96, 80, 156, 97] },
-  tall: { art: [14, 22, 86, 94], title: [5, 98, 95, 130], controls: [4, 137, 96, 184] },
+  tall: { art: [14, 22, 86, 94], title: [5, 98, 95, 130], controls: [4, 137, 96, 184], listeners: [4, 190, 96, 210] },
 }
 
 const N = 8 // rim points per field
@@ -42,8 +42,8 @@ export function coat(seed, format = 'wide') {
   const r = rng(seed)
   return format === 'tall' ? {
     ginger: field(r, j(r, 32, 38), j(r, 48, 52), 54, 40, 2, [0.9, 1.06]),   // behind the art, off the left edge
-    patch: field(r, 50, j(r, 160, 162), 84, 28, 4, [0.95, 1.04]),            // a band under the transport, off both sides
-    spot: field(r, 104, j(r, 26, 40), 11, 10, 2, [0.9, 1.06]),              // off the right edge
+    patch: field(r, 50, j(r, 182, 184), 90, 50, 4, [0.97, 1.03]),            // holds transport and listeners, off sides and bottom
+    spot: field(r, j(r, 96, 100), j(r, 4, 8), 13, 12, 2, [0.9, 1.06]),     // tucked into the top-right corner
   } : {
     ginger: field(r, j(r, 26, 31), j(r, 30, 36), 46, 46, 2, [0.9, 1.06]),   // behind the art, off the top-left
     patch: field(r, j(r, 126, 130), j(r, 100, 102), 50, 28, 4, [0.93, 1.05]), // holds the controls, off the bottom-right
