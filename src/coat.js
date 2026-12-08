@@ -1,8 +1,15 @@
-// Every song wears its own calico coat: a ginger field behind the art and two contrast patches on its rim.
-// Coordinates are in art units (the art covers 0..100 on both axes). Same command structure for every
-// coat, so CSS can morph `d` from one song's coat to the next.
+// Every song wears its own calico coat: three soft fields laid over the whole player.
+// `wide` (desktop full screen) draws in a 160×100 box and `tall` (phone) in 100×216; the CSS places the
+// art, title and controls on the same grid (LAYOUT, in those units). Every coat has the same path
+// commands, so CSS can morph `d` from one song's coat to the next.
 
-const N = 7 // points per blob
+export const BOX = { wide: [160, 100], tall: [100, 216] }
+export const LAYOUT = {
+  wide: { art: [12, 14, 56, 58], title: [84, 16, 156, 66], controls: [96, 80, 156, 97] },
+  tall: { art: [14, 22, 86, 94], title: [5, 98, 95, 130], controls: [4, 137, 96, 184] },
+}
+
+const N = 8 // rim points per field
 
 function rng(seed) {
   let h = 2166136261
@@ -11,13 +18,14 @@ function rng(seed) {
 }
 
 const f = n => n.toFixed(1)
+const pow = (v, e) => Math.sign(v) * Math.abs(v) ** e
 
-// A soft closed blob through N wobbly rim points (Catmull-Rom turned into cubic Béziers).
-function blob(cx, cy, r, rand) {
-  const turn = rand() * Math.PI * 2
+// A soft closed field through N wobbly points on a superellipse (n = 2 an ellipse, higher = squarer),
+// smoothed into cubic Béziers (Catmull-Rom).
+function field(rand, cx, cy, rx, ry, n, [k0, k1]) {
   const pts = Array.from({ length: N }, (_, i) => {
-    const a = turn + (i / N) * Math.PI * 2, k = r * (0.86 + rand() * 0.22)
-    return [cx + Math.cos(a) * k, cy + Math.sin(a) * k]
+    const a = (i / N) * Math.PI * 2, k = k0 + rand() * (k1 - k0)
+    return [cx + rx * k * pow(Math.cos(a), 2 / n), cy + ry * k * pow(Math.sin(a), 2 / n)]
   })
   const p = i => pts[(i + N) % N]
   let d = `M${f(p(0)[0])} ${f(p(0)[1])}`
@@ -28,16 +36,17 @@ function blob(cx, cy, r, rand) {
   return d + 'Z'
 }
 
-// Patches sit on the left, top and bottom of the ginger field; the right side stays clear for the title.
-const rim = (cx, cy, dist, from, to, rand) => {
-  const a = (from + rand() * (to - from)) * Math.PI / 180
-  return [cx + Math.cos(a) * dist, cy + Math.sin(a) * dist]
-}
+const j = (rand, a, b) => a + rand() * (b - a)
 
-export function coat(seed) {
-  const rand = rng(seed)
-  const gx = 46 + rand() * 8, gy = 46 + rand() * 8, gr = 62 + rand() * 8
-  const [px, py] = rim(gx, gy, gr * 0.78, 110, 290, rand)
-  const [sx, sy] = rim(gx, gy, gr * 0.9, 200, 340, rand)
-  return { ginger: blob(gx, gy, gr, rand), patch: blob(px, py, 24 + rand() * 8, rand), spot: blob(sx, sy, 12 + rand() * 5, rand) }
+export function coat(seed, format = 'wide') {
+  const r = rng(seed)
+  return format === 'tall' ? {
+    ginger: field(r, j(r, 32, 38), j(r, 48, 52), 54, 40, 2, [0.9, 1.06]),   // behind the art, off the left edge
+    patch: field(r, 50, j(r, 160, 162), 84, 28, 4, [0.95, 1.04]),            // a band under the transport, off both sides
+    spot: field(r, 104, j(r, 26, 40), 11, 10, 2, [0.9, 1.06]),              // off the right edge
+  } : {
+    ginger: field(r, j(r, 26, 31), j(r, 30, 36), 46, 46, 2, [0.9, 1.06]),   // behind the art, off the top-left
+    patch: field(r, j(r, 126, 130), j(r, 100, 102), 50, 28, 4, [0.93, 1.05]), // holds the controls, off the bottom-right
+    spot: field(r, j(r, 100, 114), -3, 10, 9, 2, [0.9, 1.06]),               // off the top edge
+  }
 }

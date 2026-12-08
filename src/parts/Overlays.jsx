@@ -9,6 +9,20 @@ import { usePos, toggle } from '../player'
 import { CaliCat } from './CaliCat'
 import { createMenu } from './Library'
 import { Coat } from './Coat'
+import { Avatar } from './TopBar'
+
+// Who's listening, when a Listen together session is on.
+function Listeners() {
+  const t = useStore(s => s.together), me = useStore(s => s.user?.id)
+  if (!t?.members?.length) return null
+  const others = t.members.filter(m => m.id !== me)
+  return (
+    <div className="np-listeners">
+      <span className="np-faces">{t.members.slice(0, 5).map(m => <Avatar key={m.id} p={m} size={28} />)}</span>
+      <span>{others.length ? `With ${others.map(m => m.name).slice(0, 2).join(' and ')}${others.length > 2 ? ` and ${others.length - 2} more` : ''}` : 'Waiting for friends'}</span>
+    </div>
+  )
+}
 
 // Mobile: full-screen "Now Playing" sheet.
 export function MobileNowPlaying() {
@@ -18,22 +32,28 @@ export function MobileNowPlaying() {
   const close = () => useStore.setState({ npOpen: false })
   return (
     <div className="m-np coat-ground scroll-y">
-      <header className="m-np-head">
-        <button className="icon-btn" aria-label="Close" onClick={close}><Icon name="down" /></button>
-        <div><small>Playing from</small><b>{ctx?.name || 'your library'}</b></div>
-        <button className="icon-btn" aria-label="Queue" onClick={() => { close(); setPanel('queue') }}><Icon name="queue" /></button>
-      </header>
-      <div className="m-np-art cat-perch"><Coat seed={current.id} /><TrackArt track={current} /><CaliCat size={92} /></div>
-      <div className="m-np-meta">
-        <div><h2>{current.title}</h2><p>{current.artist}</p></div>
-        <LikeButton track={current} size={28} always />
-      </div>
-      <Progress />
-      <Controls big />
-      <div className="m-np-tools">
-        <button className="icon-btn" aria-label="Connect to a device" onClick={() => { close(); setPanel('devices') }}><Icon name="devices" size={20} /></button>
-        <button className="icon-btn" aria-label="Listen together" onClick={() => { close(); setPanel('together') }}><Icon name="friends" size={20} /></button>
-        <button className="icon-btn" aria-label="Queue" onClick={() => { close(); setPanel('queue') }}><Icon name="queue" size={20} /></button>
+      <div className="m-np-screen">
+        <Coat seed={current.id} format="tall" />
+        <header className="m-np-head">
+          <button className="icon-btn" aria-label="Close" onClick={close}><Icon name="down" /></button>
+          <b>{ctx?.name || 'Your library'}</b>
+          <span />
+        </header>
+        <div className="m-np-art cat-perch"><TrackArt track={current} /><CaliCat size={84} /></div>
+        <div className="m-np-meta">
+          <div><h2>{current.title}</h2><p>{current.artist}</p></div>
+          <LikeButton track={current} size={28} always />
+        </div>
+        <div className="m-np-progress"><Progress /></div>
+        <div className="m-np-deck on-patch">
+          <Controls big />
+          <div className="m-np-tools">
+            <button className="icon-btn" aria-label="Connect to a device" onClick={() => { close(); setPanel('devices') }}><Icon name="devices" size={20} /></button>
+            <button className="icon-btn" aria-label="Listen together" onClick={() => { close(); setPanel('together') }}><Icon name="friends" size={20} /></button>
+            <button className="icon-btn" aria-label="Queue" onClick={() => { close(); setPanel('queue') }}><Icon name="queue" size={20} /></button>
+          </div>
+        </div>
+        <Listeners />
       </div>
       {lyrics.status === 'ok' && (
         <section className="np-card np-lyrics m-lyrics" onClick={() => go({ name: 'lyrics' })}>
@@ -107,7 +127,6 @@ export function MiniWindow() {
 // Desktop: full screen player.
 export function FullScreen() {
   const current = useStore(s => s.current)
-  const ctx = useStore(s => s.ctx)
   const lyrics = useLyrics(current)
   const exit = () => { useStore.setState({ fullscreen: false }); document.fullscreenElement && document.exitFullscreen() }
   useEffect(() => {
@@ -117,18 +136,24 @@ export function FullScreen() {
   }, [])
   return (
     <div className="fs coat-ground">
-      <header className="fs-head"><small>Playing from</small><b>{ctx?.name || 'your library'}</b></header>
-      <div className="fs-stage">
-        <div className="fs-art cat-perch"><Coat seed={current?.id} />{current && <TrackArt track={current} />}<CaliCat size={110} /></div>
-        <div className="fs-meta">
-          {current ? <><h1 className={current.title.length > 24 ? 'long' : ''}>{current.title}</h1><p>{current.artist}</p></> : <h1>Nothing playing</h1>}
-          {lyrics.status === 'ok' && lyrics.data.synced && <div className="fs-lyrics scroll-y"><LyricsLines lyrics={lyrics.data} /></div>}
-          {current && <LikeButton track={current} size={28} always />}
-        </div>
+      <Coat seed={current?.id} />
+      <div className="fs-art cat-perch">{current && <TrackArt track={current} />}<CaliCat size={100} /></div>
+      <div className="fs-meta">
+        {current ? <><h1 className={current.title.length > 24 ? 'long' : ''}>{current.title}</h1><p>{current.artist}</p></> : <h1>Nothing playing</h1>}
+        <Listeners />
+        {lyrics.status === 'ok' && lyrics.data.synced && <div className="fs-lyrics scroll-y"><LyricsLines lyrics={lyrics.data} /></div>}
+        {current && <LikeButton track={current} size={28} always />}
       </div>
-      <div className="fs-bar">
+      <div className="fs-bar on-patch">
         <Progress />
-        <div className="fs-ctrl"><span /><Controls big /><div className="fs-right"><Volume /><button className="icon-btn" aria-label="Exit full screen" onClick={exit}><Icon name="exitFull" size={20} /></button></div></div>
+        <div className="fs-ctrl">
+          <Controls big />
+          <div className="fs-right">
+            <button className="icon-btn" aria-label="Listen together" title="Listen together" onClick={() => { exit(); useStore.setState({ panel: 'together' }) }}><Icon name="friends" size={20} /></button>
+            <Volume />
+            <button className="icon-btn" aria-label="Exit full screen" title="Exit full screen" onClick={exit}><Icon name="exitFull" size={20} /></button>
+          </div>
+        </div>
       </div>
     </div>
   )
