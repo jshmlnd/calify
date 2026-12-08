@@ -87,7 +87,7 @@ The calico coat is the interface. A screen in this world is a ground of one colo
 
 Content lives on the fields it sits on. The art sits on the ginger field with one soft shadow, the title is set huge and tight in the display face on the ground, and the playback deck lives entirely on the contrast patch, where every control takes the ground's colour. The mascot, CaliCat, perches on the art and keeps its pose.
 
-**Conformance today:** the whole player app is built in this world: Now Playing (Experience) and the shell, home, library, search, collections, side panel, mini player and mobile nav (Operate, where the world shows as restraint and precise details). The website (`site/`) is not yet moved over and is not evidence for the system.
+**Conformance today:** the whole player app is built in this world: Now Playing (Experience) and the shell, home, library, search, collections, side panel, mini player and mobile nav (Operate, where the world shows as restraint and precise details). The website (`site/`, Persuade) is in it too: its hero is a Now Playing coat (`wide`, `tall` on phones) registered to the coat grid with container units, the downloads sit on the patch, and the closing Get section is a patch. The join and privacy pages in `site/public` still use the system font.
 
 **Key Characteristics:**
 - One ground, never more than three soft fields over it; flat fill, no gradients, glass or blur.
