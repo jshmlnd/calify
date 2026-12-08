@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useStore, useArt } from './store'
 import { Icon } from './icons'
+import { CoatArt } from './parts/Coat'
 import { playContext, playItem, addToQueue, toggle } from './player'
-import { removeLocalTrack } from './commands'
+import { removeLocalTrack, editLocalCover } from './commands'
 
 export const fmt = s => {
   if (!Number.isFinite(s) || s < 0) s = 0
@@ -39,19 +40,15 @@ export const routeOf = item => ({ name: 'collection', kind: item.kind, id: item.
 
 // ---------- Art
 export function Art({ item, track, size, round, className = '' }) {
-  const localArt = useArt(track)
+  const song = track || item?.track
+  const localArt = useArt(song)
   const kind = item?.kind
   const style = size ? { width: size, height: size } : undefined
   const cls = `art ${round ? 'round ' : ''}${className}`
-  if (kind === 'liked') return <div className={cls + ' art-liked'} style={style}><Icon name="heart" size="45%" /></div>
-  if (kind === 'local') return <div className={cls + ' art-local'} style={style}><Icon name="file" size="45%" /></div>
-  if (kind === 'history') return <div className={cls + ' art-history'} style={style}><Icon name="clock" size="45%" /></div>
-  const src = track ? localArt : item?.art
+  const glyph = { liked: 'heart', local: 'file', history: 'clock', playlist: null }[kind]
+  if (glyph !== undefined) return <CoatArt seed={kind + ':' + item.id} className={cls} style={style}>{glyph && <i><Icon name={glyph} size="60%" /></i>}</CoatArt>
+  const src = song ? localArt : item?.art
   if (src) return <img className={cls} style={style} src={src} alt="" loading="lazy" draggable="false" />
-  const p = kind === 'playlist' && useStore.getState().playlists.find(x => x.id === item.id)
-  const mosaic = p && p.tracks.map(t => t.art).filter(Boolean)
-  if (mosaic?.length >= 4) return <div className={cls + ' mosaic'} style={style}>{mosaic.slice(0, 4).map((s, i) => <img key={i} src={s} alt="" />)}</div>
-  if (mosaic?.length) return <img className={cls} style={style} src={mosaic[0]} alt="" />
   return <div className={cls + ' art-empty'} style={style}><Icon name="note" size="40%" /></div>
 }
 
@@ -155,6 +152,9 @@ export function trackMenu(t, { playlistId } = {}) {
     { label: 'Add to queue', icon: 'queue', onClick: () => addToQueue([t]) },
     '-',
     { label: 'Show lyrics', icon: 'mic', onClick: () => { if (useStore.getState().current?.id !== t.id) playContext([t], 0); s.go({ name: 'lyrics' }) } },
+    t.source === 'local' && '-',
+    t.source === 'local' && { label: 'Rename', icon: 'edit', onClick: () => useStore.setState({ dialog: { rename: t } }) },
+    t.source === 'local' && { label: 'Edit cover', icon: 'image', onClick: () => editLocalCover(t.id) },
     t.source === 'local' && { label: 'Remove from Calify', icon: 'trash', onClick: () => removeLocalTrack(t.id) },
   ].filter(Boolean)
 }
@@ -173,10 +173,11 @@ export function Eq() {
 
 export function LikeButton({ track, size = 16, always }) {
   const liked = useStore(s => !!track && s.liked.some(x => x.id === track.id))
+  const [popped, setPopped] = useState(null) // pop only on a tap, not when a liked row mounts
   if (!track) return null
   return (
-    <button className={`icon-btn like ${liked ? 'on' : ''} ${always ? 'always' : ''}`} aria-label={liked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
-      title={liked ? 'Remove from Liked Songs' : 'Save to Liked Songs'} onClick={e => { e.stopPropagation(); useStore.getState().toggleLike(track) }}>
+    <button className={`icon-btn like ${liked ? 'on' : ''} ${always ? 'always' : ''} ${liked && popped === track.id ? 'pop' : ''}`} aria-label={liked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
+      title={liked ? 'Remove from Liked Songs' : 'Save to Liked Songs'} onClick={e => { e.stopPropagation(); setPopped(track.id); useStore.getState().toggleLike(track) }}>
       <Icon name={liked ? 'check' : 'addCircle'} size={size} />
     </button>
   )
@@ -221,8 +222,8 @@ export function Shelf({ title, items, onShowAll, children }) {
   )
 }
 
-// ---------- Track list (playlist table, search songs, artist popular)
-export function TrackList({ tracks, ctx, playlistId, showAlbum = true, showAdded, limit, onPlay, readOnly }) {
+// ---------- Track list (playlists, home, search)
+export function TrackList({ tracks, ctx, playlistId, showAlbum = true, limit, onPlay, readOnly }) {
   const current = useStore(s => s.current)
   const playing = useStore(s => s.playing)
   const openMenu = useStore(s => s.openMenu)
@@ -231,36 +232,29 @@ export function TrackList({ tracks, ctx, playlistId, showAlbum = true, showAdded
   const list = limit ? tracks.slice(0, limit) : tracks
   // an album column that only repeats the list's own name (Local Files) is noise
   const album = showAlbum && !mobile && list.some(t => t.album && t.album !== ctx?.name)
-  const added = showAlbum && showAdded && !mobile
-  const cols = ['cols-3', 'cols-4', 'cols-5'][album + added]
   const play = i => onPlay ? onPlay(i) : (current?.id === list[i].id && ctx?.id === useStore.getState().ctx?.id ? toggle() : playContext(tracks, i, ctx))
   return (
-    <div className={`tracklist ${cols}`} role="grid">
+    <div className={`tracklist${album ? ' has-album' : ''}`} role="grid">
       {list.map((t, i) => {
         const isCur = !readOnly && current?.id === t.id
         return (
-          <div key={t.id + i} role="row" className={`tl-row${isCur ? ' current' : ''}${sel === i ? ' selected' : ''}`}
+          <div key={t.id + i} role="row" className={`tl-row${isCur ? ' current on-patch' : ''}${sel === i ? ' selected' : ''}`}
             onClick={() => (mobile && !readOnly ? play(i) : setSel(i))} onDoubleClick={readOnly ? undefined : () => play(i)}
             onContextMenu={readOnly ? undefined : e => openMenu(e, trackMenu(t, { playlistId }))}>
-            {!mobile && (
-              <span className="tl-num">
-                {isCur && playing ? <Eq /> : <span className="n">{i + 1}</span>}
-                {!readOnly && <button className="tl-play" aria-label={`Play ${t.title}`} onClick={e => { e.stopPropagation(); play(i) }}>
+            <span className="tl-title">
+              <span className="tl-art">
+                <TrackArt track={t} />
+                {isCur && playing && <Eq />}
+                {!mobile && !readOnly && <button className="tl-play" aria-label={`${isCur && playing ? 'Pause' : 'Play'} ${t.title}`} onClick={e => { e.stopPropagation(); play(i) }}>
                   <Icon name={isCur && playing ? 'pause' : 'play'} size={16} />
                 </button>}
               </span>
-            )}
-            <span className="tl-title">
-              <TrackArt track={t} />
               <span className="tl-text">
                 <span className="tl-name">{t.title}</span>
-                <span className="tl-artist">
-                  {t.artist}
-                </span>
+                <span className="tl-artist">{t.artist}</span>
               </span>
             </span>
             {album && <span className="tl-album">{t.album}</span>}
-            {added && <span className="tl-added">{t.addedAt ? ago(t.addedAt) : ''}</span>}
             <span className="tl-dur">
               {!mobile && !readOnly && <LikeButton track={t} />}
               {!mobile && <span className="d">{fmt(t.duration)}</span>}

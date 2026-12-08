@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { useStore } from '../store'
-import { Card, Shelf, useMobile } from '../ui'
+import { useStore, displayName } from '../store'
+import { Shelf, TrackList, useMobile } from '../ui'
+import { CoatTiles, useLibraryItems } from '../parts/Library'
 import { playContext } from '../player'
-import { Avatar } from '../parts/TopBar'
+import { Avatar, mobileAvatarMenu } from '../parts/TopBar'
 import { Icon } from '../icons'
 import { pickLocalFiles } from '../commands'
 
@@ -20,43 +20,41 @@ export function useShelves() {
   }
 }
 
-export function ShelfCards({ shelf, wrap }) {
-  return (
-    <div className={wrap ? 'card-grid' : 'card-row'}>
-      {shelf.items.map((it, i) => <Card key={it.kind + it.id + i} item={it} onClick={shelf.play && (() => shelf.play(i))} />)}
-    </div>
-  )
+// Songs as rows, not a carousel: what you own is a list.
+function Songs({ shelf, limit }) {
+  const tracks = shelf.items.map(it => it.track)
+  return <TrackList tracks={tracks} limit={limit} showAlbum={false} onPlay={shelf.play} />
 }
 
-const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Morning' : h < 18 ? 'Afternoon' : 'Evening' }
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening' }
 
 export function Home() {
-  const [filter, setFilter] = useState('all')
   const go = useStore(s => s.go)
-  const name = useStore(s => s.name)
+  const name = useStore(displayName)
   const mobile = useMobile()
   const sh = useShelves()
-  const show = key => (filter === 'all' || sh[key].type === filter) && sh[key].items.length > 0
-  const order = ['recents', 'local', 'history', 'liked']
-  const empty = !order.some(k => sh[k].items.length)
+  const lists = useLibraryItems('recents')
+  const songs = ['history', 'local'].filter(k => sh[k].items.length)
+  const empty = !songs.length && !lists.some(it => it.kind === 'playlist') && !sh.liked.items.length
   return (
     <div className="view scroll-y home">
       <header className="home-head">
         <h1 className="greeting">{greeting()}{name && name !== 'You' ? `, ${name.split(' ')[0]}` : ''}</h1>
         {mobile && <button className="chip x" onClick={() => useStore.setState({ panel: 'together' })} aria-label="Listen together"><Icon name="friends" size={16} /></button>}
-        {mobile && <button className="chip-av" onClick={() => go({ name: 'settings' })} aria-label="Settings"><Avatar /></button>}
+        {mobile && <button className="chip-av" onClick={e => useStore.getState().openMenu(e, mobileAvatarMenu())} aria-label="Account"><Avatar /></button>}
       </header>
-      <div className="chips home-chips">
-        {[['all', 'All'], ['music', 'Music'], ['playlists', 'Playlists']].map(([k, l]) => (
-          <button key={k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>{l}</button>
-        ))}
-      </div>
-      {empty && <Welcome />}
-      {order.filter(show).map(key => (
-        <Shelf key={key} title={sh[key].title} items={sh[key].items} onShowAll={() => go({ name: 'section', key })}>
-          <ShelfCards shelf={sh[key]} />
-        </Shelf>
-      ))}
+      {empty ? <Welcome /> : (
+        <>
+          <CoatTiles items={lists.slice(0, 6)} />
+          <div className="home-songs">
+            {songs.map(k => (
+              <Shelf key={k} title={sh[k].title} items={sh[k].items} onShowAll={() => go({ name: 'section', key: k })}>
+                <Songs shelf={sh[k]} limit={6} />
+              </Shelf>
+            ))}
+          </div>
+        </>
+      )}
       <div className="view-foot" />
     </div>
   )
@@ -82,7 +80,7 @@ export function Section({ k }) {
   return (
     <div className="view scroll-y pad-view">
       <h1 className="section-title">{shelf.title}</h1>
-      <ShelfCards shelf={shelf} wrap />
+      {k === 'recents' ? <CoatTiles items={shelf.items} /> : <Songs shelf={shelf} />}
       <div className="view-foot" />
     </div>
   )

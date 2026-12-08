@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore, useRoute } from '../store'
+import { useStore, useRoute, displayName } from '../store'
 import { Icon } from '../icons'
 import { Art, TrackArt, routeOf } from '../ui'
 import { appMenu, cmd, pickLocalFiles, canUpdate, checkUpdates } from '../commands'
@@ -10,7 +10,7 @@ import { useImageUrl } from '../social'
 // Own avatar by default; `p` (a profiles row) shows someone's profile photo instead.
 export function Avatar({ size = 32, p }) {
   const own = useStore(s => s.user && s.profile)
-  const myName = useStore(s => s.name)
+  const myName = useStore(displayName)
   const priv = useStore(s => !p && s.privateSession)
   const google = useStore(s => s.user?.avatarUrl)
   const signed = useImageUrl((p || own)?.avatar_path)
@@ -48,7 +48,8 @@ export const accountItems = () => {
 
 export const avatarMenu = () => [
   ...(supabase ? [...accountItems(), '-'] : []),
-  { label: 'Settings', icon: 'sliders', onClick: cmd.prefs },
+  { label: 'Settings', icon: 'sliders', onClick: cmd.settings },
+  { label: 'Preferences', icon: 'sliders', onClick: cmd.prefs },
   { label: 'Import local files', icon: 'file', onClick: pickLocalFiles },
   { label: 'Private session', icon: 'user', checked: useStore.getState().privateSession, onClick: cmd.privateSession },
   '-',
@@ -58,6 +59,18 @@ export const avatarMenu = () => [
   { label: 'About Calify', onClick: cmd.about },
   ...(window.calify ? [{ label: 'Exit', onClick: cmd.exit }] : []),
 ].filter(Boolean)
+
+// The phone avatar's dropdown (Home and Library headers). Profile needs an account.
+export const mobileAvatarMenu = () => {
+  const user = useStore.getState().user
+  return [
+    { label: 'Settings', onClick: cmd.settings },
+    supabase && { label: 'Profile', disabled: !user, onClick: () => useStore.getState().go({ name: 'profile', id: user.id }) },
+    { label: 'About', onClick: cmd.about },
+    { label: 'Preferences', onClick: cmd.prefs },
+    supabase && (user ? { label: 'Sign out', onClick: signOutCmd } : { label: 'Login', onClick: signInCmd }),
+  ].filter(Boolean)
+}
 
 export function TopBar() {
   const { navI, nav, back, fwd, go, openMenu, setPanel } = useStore()

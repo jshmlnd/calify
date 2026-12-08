@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { applyTheme } from './theme'
+import { applyTheme, effectiveTheme } from './theme'
+import { Preferences } from './views/Preferences'
 import { Capacitor } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
 import { useStore, useRoute } from './store'
@@ -51,6 +52,7 @@ function View() {
     case 'whatsnew': return <WhatsNew />
     case 'settings': return <Settings />
     case 'library': return <LibraryPage />
+    case 'preferences': return <Preferences />
     case 'profile': return <Profile key={r.id} id={r.id} />
     case 'pplaylist': return <PublicPlaylist key={r.id} id={r.id} />
     case 'people': return <People key={r.id + r.which} id={r.id} which={r.which} />
@@ -87,8 +89,13 @@ export default function App() {
   const { mini, fullscreen, libCollapsed, libWidth, panel, navI } = useStore()
   const mobile = useMobile()
   const profile = useStore(s => s.profile), user = useStore(s => s.user)
-  // Persisted profile applies at boot (before any network); signed out is always Calico + ginger.
-  useEffect(() => { applyTheme(user && profile ? profile : {}) }, [profile, user])
+  // Persisted profile applies at boot (before any network); signed out is Calico + ginger, or Daylight if chosen in Preferences.
+  const themePref = useStore(s => s.themePref), motion = useStore(s => s.motion)
+  useEffect(() => {
+    const p = (user && profile) || {}
+    applyTheme({ ...p, theme: effectiveTheme(themePref, p.theme) })
+  }, [profile, user, themePref])
+  useEffect(() => { document.documentElement.classList.toggle('no-motion', !motion) }, [motion])
   // Android checks quietly on start at most once a day (desktop: 10 s after start, below). A failed check doesn't count.
   useEffect(() => {
     if (Capacitor.getPlatform() !== 'android') return

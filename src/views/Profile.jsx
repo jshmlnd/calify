@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { Spinner, Shelf, useAsync, TrackList, fmtLong } from '../ui'
+import { Field } from '../parts/Coat'
 import { Icon } from '../icons'
 import { Avatar } from '../parts/TopBar'
-import { THEMES, ACCENTS, accentVars, readableAccent } from '../theme'
+import { THEMES, ACCENTS, accentVars, readableAccent, effectiveTheme } from '../theme'
 import { inviteUser } from '../together/session'
 import { getProfile, counts as getCounts, follow, unfollow, isFollowing, saveProfile, publicPlaylists, publicPlaylist, uploadImage, removeImage, useImageUrl } from '../social'
 import { resizeImage } from '../image'
@@ -12,7 +13,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
 
 export function Profile({ id }) {
   const user = useStore(s => s.user), mine = useStore(s => s.user?.id === id && s.profile)
-  const viewerTheme = useStore(s => s.user && s.profile?.theme) // what App.jsx applies
+  const viewerTheme = useStore(s => effectiveTheme(s.themePref, s.user && s.profile?.theme)) // what App.jsx applies
   const res = useAsync(() => user ? getProfile(id) : Promise.reject(new Error('Sign in to see profiles')), [id, user?.id])
   const counts = useAsync(() => user ? getCounts(id) : Promise.resolve(null), [id, user?.id])
   const [edit, setEdit] = useState(false)
@@ -113,25 +114,25 @@ function PlaylistCard({ p, onClick }) {
   )
 }
 
-// Someone's public playlist: header and table only, nothing playable.
+// Someone's public playlist: banner and list only, nothing playable.
 export function PublicPlaylist({ id }) {
   const user = useStore(s => s.user), go = useStore.getState().go
   const res = useAsync(() => user ? publicPlaylist(id) : Promise.reject(new Error('Sign in to see playlists')), [id, user?.id])
   const owner = useAsync(() => res.data ? getProfile(res.data.owner) : Promise.resolve(null), [res.data?.owner])
-  const art = useImageUrl(res.data?.cover_path)
   if (res.loading) return <div className="view"><Spinner /></div>
   const p = res.data
   if (!p) return <div className="view empty"><h2>Couldn't open that</h2><p>{res.error?.message || 'It may have been made private, or you are offline.'}</p></div>
   const tracks = p.tracks.map((t, i) => ({ ...t, id: `${p.id}:${i}` }))
   const total = tracks.reduce((a, t) => a + (t.duration || 0), 0)
   return (
-    <div className="view scroll-y coll" style={{ '--c': 'hsl(24 22% 18%)' }}>
-      <header className="coll-head">
-        <div className="coll-art">{art ? <img className="art" src={art} alt="" /> : <div className="art art-empty"><Icon name="note" size="40%" /></div>}</div>
+    <div className="view scroll-y coll">
+      <header className="coll-head banner">
+        <Field seed={'public:' + id} k="ginger" className="head-ginger" />
+        <Field seed={'public:' + id} k="spot" className="head-spot" />
         <div className="coll-info">
           <span className="coll-type">Public playlist</span>
           <h1 className={p.name.length > 22 ? 'long' : ''}>{p.name}</h1>
-          <p className="coll-meta">{owner.data && <><a onClick={() => go({ name: 'profile', id: p.owner })}><b>{owner.data.name}</b></a> • </>}{plural(tracks.length, 'song')}{total > 0 && `, ${fmtLong(total)}`}</p>
+          <p className="coll-meta">{owner.data && <><a onClick={() => go({ name: 'profile', id: p.owner })}><b>{owner.data.name}</b></a>, </>}{plural(tracks.length, 'song')}{total > 0 && `, ${fmtLong(total)}`}</p>
         </div>
       </header>
       <div className="coll-body">
@@ -171,6 +172,7 @@ function EditProfile({ p, onClose }) {
       if (photo) patch.avatar_path = await uploadImage('avatar', photo.blob)
       if (back) patch.background_path = await uploadImage('background', back.blob)
       await saveProfile(patch) // App.jsx re-applies the theme from the saved profile
+      useStore.setState({ themePref: null }) // a theme saved here replaces the Preferences light/dark choice
       if (photo) removeImage(p.avatar_path)
       if (back) removeImage(p.background_path)
       onClose()

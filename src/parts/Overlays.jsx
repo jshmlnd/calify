@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useStore } from '../store'
+import { useStore, isDesktopApp } from '../store'
 import { Icon } from '../icons'
 import { LikeButton, TrackArt } from '../ui'
 import { Controls, Progress, Volume } from './PlayerBar'
@@ -47,7 +47,7 @@ export function MobileNowPlaying() {
         <div className="m-np-deck on-patch">
           <Controls big />
           <div className="m-np-tools">
-            <button className="icon-btn" aria-label="Connect to a device" onClick={() => { close(); setPanel('devices') }}><Icon name="devices" size={20} /></button>
+            {isDesktopApp && <button className="icon-btn" aria-label="Choose a speaker" onClick={() => { close(); setPanel('devices') }}><Icon name="devices" size={20} /></button>}
             <button className="icon-btn" aria-label="Listen together" onClick={() => { close(); setPanel('together') }}><Icon name="friends" size={20} /></button>
             <button className="icon-btn" aria-label="Queue" onClick={() => { close(); setPanel('queue') }}><Icon name="queue" size={20} /></button>
           </div>

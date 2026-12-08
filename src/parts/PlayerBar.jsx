@@ -12,7 +12,7 @@ export function Controls({ big }) {
         <Icon name="shuffle" size={s} />
       </button>
       <button className="icon-btn" title="Previous" aria-label="Previous" onClick={prev}><Icon name="prev" size={s} /></button>
-      <button className="play-btn" title={playing ? 'Pause' : 'Play'} aria-label={playing ? 'Pause' : 'Play'} onClick={toggle} disabled={!current}>
+      <button className={`play-btn${playing ? ' down' : ''}`} title={playing ? 'Pause' : 'Play'} aria-label={playing ? 'Pause' : 'Play'} onClick={toggle} disabled={!current}>
         <Icon name={playing ? 'pause' : 'play'} size={big ? 28 : 16} />
       </button>
       <button className="icon-btn" title="Next" aria-label="Next" onClick={() => next()}><Icon name="next" size={s} /></button>
@@ -74,7 +74,7 @@ export function PlayerBar() {
         <button className={`icon-btn tog ${panel === 'np' ? 'on' : ''}`} title="Now playing view" aria-label="Now playing view" onClick={() => setPanel('np')}><Icon name="npv" size={16} /></button>
         <button className={`icon-btn tog ${lyricsOn ? 'on' : ''}`} title="Lyrics" aria-label="Lyrics" onClick={() => lyricsOn ? useStore.getState().back() : go({ name: 'lyrics' })}><Icon name="mic" size={16} /></button>
         <button className={`icon-btn tog ${panel === 'queue' ? 'on' : ''}`} title="Queue" aria-label="Queue" onClick={() => setPanel('queue')}><Icon name="queue" size={16} /></button>
-        <button className={`icon-btn tog ${panel === 'devices' ? 'on' : ''}`} title="Connect to a device" aria-label="Connect to a device" onClick={() => setPanel('devices')}><Icon name="devices" size={16} /></button>
+        {isDesktopApp && <button className={`icon-btn tog ${panel === 'devices' ? 'on' : ''}`} title="Choose a speaker" aria-label="Choose a speaker" onClick={() => setPanel('devices')}><Icon name="devices" size={16} /></button>}
         <Volume />
         {isDesktopApp && <button className="icon-btn" title="Open Miniplayer" aria-label="Open Miniplayer" onClick={() => { useStore.setState({ mini: true }); window.calify.mini(true) }}><Icon name="mini" size={16} /></button>}
         <button className="icon-btn" title="Full screen" aria-label="Full screen" onClick={() => {

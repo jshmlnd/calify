@@ -49,6 +49,7 @@
     "files": [
       "dist/**",
       "electron/**",
+      "build/icon.png",
       "!node_modules/@capacitor/**",
       "!node_modules/@capgo/**"
     ],

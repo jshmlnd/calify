@@ -1,15 +1,41 @@
-const { app, BrowserWindow, ipcMain, Menu, shell } = require('electron')
+const { app, BrowserWindow, ipcMain, Menu, shell, Tray } = require('electron')
+const fs = require('fs')
 const path = require('path')
 const http = require('http')
 const { autoUpdater } = require('electron-updater')
 
-let win, normalBounds
+let win, normalBounds, tray, quitting
+const ICON = path.join(__dirname, '../build/icon.png')
+const showWin = () => { if (!win) return; win.show(); if (win.isMinimized()) win.restore(); win.focus() }
+
+// Startup and window behaviour, kept here because it applies before the page loads.
+const prefs = { openAtLogin: false, startMinimized: false, closeToTray: false }
+const prefsFile = () => path.join(app.getPath('userData'), 'window.json')
+function loadPrefs() { try { Object.assign(prefs, JSON.parse(fs.readFileSync(prefsFile(), 'utf8'))) } catch { /* first run */ } }
+function syncTray() {
+  if (prefs.closeToTray && !tray) {
+    tray = new Tray(ICON)
+    tray.setToolTip('Calify')
+    tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Open Calify', click: showWin }, { label: 'Quit', click: () => app.quit() }]))
+    tray.on('click', showWin)
+  } else if (!prefs.closeToTray && tray) { tray.destroy(); tray = null }
+}
+ipcMain.handle('prefs', (_, patch) => {
+  if (patch) {
+    for (const k of Object.keys(prefs)) if (typeof patch[k] === 'boolean') prefs[k] = patch[k]
+    fs.writeFileSync(prefsFile(), JSON.stringify(prefs))
+    if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: prefs.openAtLogin })
+    syncTray()
+  }
+  return { ...prefs }
+})
+app.on('before-quit', () => { quitting = true })
 if (!app.requestSingleInstanceLock()) app.quit()
 
 // Listen together links: calify://join/CALI-0000 (the renderer validates the code).
 const joinCode = argv => argv.map(a => /^calify:\/\/join\/([^/?#]+)/i.exec(String(a))?.[1]).find(Boolean)
 let pendingJoin = joinCode(process.argv)   // started by a link
-const sendJoin = code => { if (!code) return; if (win) { if (win.isMinimized()) win.restore(); win.focus(); win.webContents.send('join', code) } else pendingJoin = code }
+const sendJoin = code => { if (!code) return; if (win) { showWin(); win.webContents.send('join', code) } else pendingJoin = code }
 // Packaged only: in dev this would point calify:// at the bare Electron binary. The NSIS installer registers it too.
 if (app.isPackaged) app.setAsDefaultProtocolClient('calify')
 app.on('open-url', (e, url) => { e.preventDefault(); sendJoin(joinCode([url])) })   // macOS
@@ -19,12 +45,14 @@ function create() {
   win = new BrowserWindow({
     width: 1440, height: 920, minWidth: 820, minHeight: 600,
     backgroundColor: '#000000', title: 'Calify',
-    icon: path.join(__dirname, '../build/icon.png'),
+    icon: ICON, show: !prefs.startMinimized,
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#000000', symbolColor: '#b3b3b3', height: 64 },
     webPreferences: { preload: path.join(__dirname, 'preload.cjs') },
   })
   Menu.setApplicationMenu(null)
+  if (prefs.startMinimized && !prefs.closeToTray) win.minimize()   // otherwise it waits in the tray
+  win.on('close', e => { if (prefs.closeToTray && !quitting) { e.preventDefault(); win.hide() } })
   const dev = process.env.VITE_DEV_SERVER_URL
   dev ? win.loadURL(dev) : win.loadFile(path.join(__dirname, '../dist/index.html'))
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' } })
@@ -61,8 +89,7 @@ ipcMain.handle('auth', (_, url) => new Promise((resolve, reject) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
     res.end(`<!doctype html><title>Calify</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#1a1410;color:#fbf3e6;font:18px system-ui">${msg}</body>`)
     clearTimeout(timer); srv.close()
-    if (win.isMinimized()) win.restore()
-    win.focus()
+    showWin()
     resolve(u.search)
   })
   const timer = setTimeout(() => { srv.close(); reject(new Error('Sign-in timed out')) }, 5 * 60 * 1000)
@@ -85,6 +112,6 @@ ipcMain.handle('update-ready', () => readyVersion)
 // Close the window first so Calify.exe is gone before the installer removes the old files ("Failed to uninstall old application files: 2").
 ipcMain.on('update-install', () => { if (!readyVersion) return; app.removeAllListeners('window-all-closed'); win?.destroy(); setImmediate(() => autoUpdater.quitAndInstall(true, true)) })   // silent install, then relaunch
 
-app.on('second-instance', (_, argv) => { if (win) { if (win.isMinimized()) win.restore(); win.focus() } sendJoin(joinCode(argv)) })
-app.whenReady().then(create)
+app.on('second-instance', (_, argv) => { showWin(); sendJoin(joinCode(argv)) })
+app.whenReady().then(() => { loadPrefs(); syncTray(); create() })
 app.on('window-all-closed', () => app.quit())

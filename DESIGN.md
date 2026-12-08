@@ -152,11 +152,14 @@ The coat and the content share one grid. Desktop Now Playing draws on a 160 x 10
 - **One ground:** `--bg` and `--panel` are the coat ground in every theme. Columns (library, page, side panel) are not boxed; a 1px hairline at 8% foreground separates them.
 - **Top bar:** the Calify wordmark (display face, takes you home), back and forward, then the search field left-aligned beside them; Listen together, the app menu and the account avatar on the right. No centred home disc.
 - **Deck on the patch:** the desktop player bar is a full-bleed strip of the patch colour and the phone mini player a patch-coloured pill; both use the on-patch ink scope.
-- **Page headers:** a list's header wears its own fields, seeded from `kind:id`: a ginger field pinned to the cover (`LAYOUT.band` in `src/coat.js`, tested never to pass the cover's right or bottom edge, so the title, beside it on desktop or below it on phones, always sits on clean ground) and a patch-coloured spot in the top-right corner. Play, shuffle and more sit in the header under the details line; there is no separate action row and no table header row.
+- **Page headers:** a list's page opens on its coat as a banner, seeded from `kind:id`: a large ginger field off the top-right corner, a patch spot beside it, and the name on clean ground at the bottom left over one plain line ("4 songs, 2 min 58 sec"). No cover and no type-and-owner formula. Under it a patch-coloured deck holds labelled Play and Shuffle buttons and "more"; on desktop the deck stays in reach while the list scrolls.
+- **Song lists:** art, title and artist, album only where it differs from the list's name, then length. No index numbers, date column or table header; play and the playing paw sit on the art. The playing row is a patch-coloured pill in the on-patch ink.
+- **Coat tiles:** Home and Library show lists as wide tiles, name and song count on the left, two whole fields hung off the other corners so only the tile's edge crops them (on phones the coat takes the top and the name the bottom). The playing list's tile turns patch-coloured. Home shows songs as rows, never as a carousel.
+- **Library sidebar:** one filter field, a sort button, and single-line rows: swatch, name, count. The playing list's row is a patch pill.
 - **Phones:** every page that is not a tab's root shows a round back button at the top-left.
 
 ### Named Rules
-**The Own Words Rule.** Calify speaks in its own words: "Library", "New", "See all", "Lately", "On this device", "History", "Search your music", and a one-word greeting ("Evening") with the first name when known. Never borrow another player's stock phrases.
+**The Own Words Rule.** Calify speaks in its own words: "Library", "New", "See all", "Lately", "On this device", "History", "Search your music", and a time-of-day greeting ("Good evening") with the first name when known. Never borrow another player's stock phrases.
 
 ## Elevation & Depth
 
@@ -169,7 +172,12 @@ Depth comes from flat fields overlapping, not shadows. On the coat itself only t
 - **Face ring** (`box-shadow: 0 0 0 2px <field colour>`): a solid ring in the colour of the field beneath, separating overlapped listener avatars. Not a shadow; a cut-out.
 
 ### Named Rules
-**The Flat Fields Rule.** Fields and controls are flat. Only the art and the cat lift off the coat.
+**The Flat Fields, Soft Controls Rule.** Coat fields, tiles, rows and pages stay flat. What you press or slide is neumorphic: moulded from the surface it sits on, lit from the top-left, with a light and a shade token per surface (`--hi`, `--lo`; the patch has its own pair).
+
+- **Raised** (`--raise`): transport, Play, deck, pill, chip and avatar buttons. Toolbar icons stay flat until hovered.
+- **Pressed in** (`--sink`): while pressed, and latched for shuffle and repeat when on and for Play while music runs. Also search, text fields, toggles, the equalizer well, and the progress and volume grooves with their moulded knobs.
+- Raised to pressed is one morph (the four shadow slots always match) with a short spring back; none under reduced motion.
+- Shadows are never the only sign of state: latched toggles keep their dot, fill or icon change, and focus keeps its outline.
 
 ## Shapes
 
@@ -189,14 +197,17 @@ The song's three fields over the ground, one SVG stretched over the whole player
 ### Progress
 A 5px rounded rule spanning the patch on desktop; times in tabular numerals in the patch's secondary ink. On mobile it sits above the patch with the knob always visible.
 
+### Equalizer
+Five vertical faders standing in one flat accent field whose top edge is the curve through the knobs, rounded like a coat field. Knobs are text-coloured discs with a ground-coloured ring; dB above, frequency below, "Bass" and "Treble" at the ends. Native range inputs, registered to the same five columns as the field; double-tap a knob to zero it.
+
 ### Track Art
-Square, 6px corners (4px in rows and the player bar), art lift shadow on the Now Playing and list-header covers only. With no artwork, everywhere: a patch-coloured tile with a ground-coloured glyph (a file glyph for Local Files); on the patch it inverts to a ground tile with a patch glyph. Liked Songs wears its own small flat coat. Glyphs on art tiles are never in the accent.
+Square, 6px corners (4px in rows and the player bar), art lift shadow on the Now Playing cover only. With no artwork, everywhere: a patch-coloured tile with a ground-coloured glyph; on the patch it inverts to a ground tile with a patch glyph. Every list (Liked Songs, Local Files, History, each playlist) wears its own small flat coat on the patch colour, never a cover mosaic; the first three add their glyph on a patch disc. Glyphs on art tiles are never in the accent.
 
 ### Listeners
 Overlapped cat-head avatars, each with a 2px ring in the colour of the field beneath, then the label line. On desktop it sits on the ground under the title; on mobile it sits on the patch and takes the patch ink.
 
 ### CaliCat
-The mascot perches on the art's lower-right corner, offset outward, and in empty states. It holds its pose everywhere: no looping animation.
+The mascot perches on the art's lower-right corner, offset outward, and in empty states. Asleep (empty states, and on the art while paused) it breathes, its z's drift, and now and then the tail or an ear flicks; awake it holds its pose, so nothing loops on the art while music plays. Still under reduced motion and with animations off.
 
 ## Do's and Don'ts
 
@@ -209,6 +220,6 @@ The mascot perches on the art's lower-right corner, offset outward, and in empty
 
 ### Don't:
 - **Don't** add gradients, glass, blur or a blurred copy of the cover behind content.
-- **Don't** add a fourth field or a continuous animation while music plays, including the cat.
+- **Don't** add a fourth field or a continuous animation while music plays (the awake cat stays still).
 - **Don't** put accent-coloured controls or fills on the patch.
 - **Don't** borrow another music player's shell or stock copy: no centred home disc, no duplicate quick-access row on desktop, no table header, no "Jump back in".

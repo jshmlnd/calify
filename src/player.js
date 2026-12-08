@@ -4,6 +4,8 @@ import { useStore as S } from './store'
 import { localFile } from './local'
 import { setLastPlayed } from './social'
 import { hostOnly } from './together/rules'
+import { Capacitor } from '@capacitor/core'
+import { EQ_BANDS, extendQueue, fadeDue } from './playback'
 
 export const audio = new Audio()
 audio.preload = 'auto'
@@ -11,6 +13,7 @@ if (import.meta.env.DEV) window.__audio = audio
 export const usePos = create(() => ({ t: 0, d: 0 }))
 
 let localUrl, token = 0, errors = 0
+let loaded // the token whose song is actually in `audio`; until then its clock is still the previous song's
 // Listen together: every playback control below is host-only (keys, media keys and UI all call these).
 const guard = fn => hostOnly(S.getState, fn)
 
@@ -23,12 +26,14 @@ async function srcFor(t) {
 
 export async function load(track, autoplay = true) {
   const my = ++token
+  stopFade()
   S.setState({ current: track })
   usePos.setState({ t: 0, d: track.duration || 0 })
   const src = await srcFor(track)
   if (my !== token) return
   if (!src) { S.getState().toastMsg('This file is no longer available'); return }
   audio.src = src
+  loaded = my
   if (autoplay) audio.play().catch(() => {})
   S.getState().pushHistory(track)
   setLastPlayed(track).catch(() => {})
@@ -60,10 +65,14 @@ export const next = guard((auto = false) => {
     return load(t)
   }
   if (!s.order.length) return
-  let pos = s.pos + 1, play = true
-  if (pos >= s.order.length) { pos = 0; play = s.repeat !== 'off' }
-  S.setState({ pos })
-  load(s.ctxTracks[s.order[pos]], play)
+  let pos = s.pos + 1, play = true, { ctxTracks, order } = s
+  if (pos >= order.length) {
+    const more = s.repeat === 'off' && s.autoplay && extendQueue(ctxTracks, order, s.local)
+    if (more) ({ ctxTracks, order } = more)
+    else { pos = 0; play = s.repeat !== 'off' }
+  }
+  S.setState({ pos, ctxTracks, order })
+  load(ctxTracks[order[pos]], play)
 })
 
 export const prev = guard(() => {
@@ -77,14 +86,16 @@ export const toggle = guard(() => {
   const { current } = S.getState()
   if (!current) return
   if (!audio.src) return load(current)
+  stopFade()
   audio.paused ? audio.play().catch(() => {}) : audio.pause()
 })
 
 export const resume = guard(() => audio.play().catch(() => {}))
-export const pause = guard(() => audio.pause())
+export const pause = guard(() => { stopFade(); audio.pause() })
 export const seek = guard(t => {
   if (!Number.isFinite(t)) return
   t = Math.max(0, t)
+  stopFade()
   audio.currentTime = t
 })
 export const seekBy = guard(d => seek(usePos.getState().t + d))
@@ -160,7 +171,9 @@ audio.addEventListener('error', () => {
   if (++errors < 4) setTimeout(() => next(true), 800)  // skip, but don't spin forever when offline
 })
 
-const applyVolume = s => { audio.volume = s.muted ? 0 : s.volume }
+const level = s => s.muted ? 0 : s.volume
+let gain = 1 // below 1 only while a crossfade brings the new song in
+const applyVolume = s => { audio.volume = level(s) * gain }
 applyVolume(S.getState())
 S.subscribe(applyVolume)
 
@@ -184,4 +197,71 @@ audio.addEventListener('timeupdate', () => {
   if (Math.abs(audio.currentTime - lastPos) < 1 || !Number.isFinite(audio.duration)) return
   lastPos = audio.currentTime
   MediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: 1 }).catch(() => {})
+})
+
+// ---- Equalizer and crossfade: desktop and web only. Android keeps the plain element so screen-off playback is untouched.
+export const canFx = !Capacitor.isNativePlatform()
+
+// The Web Audio graph is built the first time a band moves, so a flat equalizer leaves playback as it was.
+let fx, filters
+function applyEq({ eq }) {
+  if (!canFx || (!fx && eq.every(g => !g))) return
+  if (!fx) {
+    fx = new AudioContext()
+    filters = EQ_BANDS.map((f, i) => new BiquadFilterNode(fx, { type: i === 0 ? 'lowshelf' : i === EQ_BANDS.length - 1 ? 'highshelf' : 'peaking', frequency: f }))
+    filters.reduce((a, b) => a.connect(b)).connect(fx.destination)
+    fx.createMediaElementSource(audio).connect(filters[0])
+    if (audio.sinkId) fx.setSinkId?.(audio.sinkId).catch(() => {})
+  }
+  filters.forEach((n, i) => { n.gain.value = eq[i] || 0 })
+  fx.resume().catch(() => {})
+}
+applyEq(S.getState())
+S.subscribe((s, p) => s.eq !== p.eq && applyEq(s))
+audio.addEventListener('play', () => fx?.resume().catch(() => {}))
+
+export const setOutput = async id => {
+  await audio.setSinkId(id)
+  await fx?.setSinkId?.(id === 'default' ? '' : id)
+}
+
+// Crossfade: a second element finishes the outgoing song while `audio` moves on to the next one.
+let tail, tailNode, fadeTimer, fadedToken
+function drop(el) { el.pause(); URL.revokeObjectURL(el.src) }
+function stopFade() {
+  clearInterval(fadeTimer)
+  if (tail) { drop(tail); tailNode?.disconnect(); tail = tailNode = null }
+  if (gain !== 1) { gain = 1; applyVolume(S.getState()) }
+}
+async function crossfade(seconds) {
+  const my = fadedToken = token
+  const f = await localFile(S.getState().current.id)
+  if (!f || my !== token) return
+  const el = new Audio(URL.createObjectURL(f))
+  el.volume = audio.volume
+  el.currentTime = audio.currentTime
+  try {
+    if (audio.sinkId) await el.setSinkId(audio.sinkId)
+    await el.play()
+  } catch { return drop(el) }
+  if (my !== token || audio.paused) return drop(el)
+  next(true)
+  tail = el
+  gain = 0
+  applyVolume(S.getState())
+  if (fx) (tailNode = fx.createMediaElementSource(el)).connect(filters[0])
+  const start = performance.now()
+  fadeTimer = setInterval(() => {
+    const k = Math.min(1, (performance.now() - start) / (seconds * 1000))
+    gain = k
+    el.volume = level(S.getState()) * (1 - k)
+    applyVolume(S.getState())
+    if (k === 1) stopFade()
+  }, 50)
+}
+audio.addEventListener('timeupdate', () => {
+  const s = S.getState()
+  if (!canFx || loaded !== token || fadedToken === token || audio.paused || s.together || s.repeat === 'one' || s.current?.source !== 'local') return
+  const more = s.upNext.length || s.pos + 1 < s.order.length || s.repeat === 'all' || (s.autoplay && s.local.length)
+  if (more && fadeDue(audio.currentTime, audio.duration, s.crossfade)) crossfade(s.crossfade)
 })

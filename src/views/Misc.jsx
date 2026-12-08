@@ -5,9 +5,9 @@ import { Icon } from '../icons'
 import { Spinner, useMobile } from '../ui'
 import { useLyrics, LyricsLines } from '../parts/Lyrics'
 import { LibraryList, createMenu } from '../parts/Library'
-import { Avatar, signInCmd, signOutCmd } from '../parts/TopBar'
+import { Avatar, signInCmd, signOutCmd, mobileAvatarMenu } from '../parts/TopBar'
 import { supabase } from '../supabase'
-import { pickLocalFiles, cmd, canUpdate, checkUpdates } from '../commands'
+import { pickLocalFiles, cmd, canUpdate, checkUpdates, renameLocalTrack } from '../commands'
 import { removeLocal } from '../local'
 import { isWeb } from '../web'
 import { del } from 'idb-keyval'
@@ -37,11 +37,11 @@ export function LibraryPage() {
   return (
     <div className="view scroll-y pad-view library-page">
       <header className="lp-head">
-        {mobile && <button className="chip-av" onClick={() => useStore.getState().go({ name: 'settings' })} aria-label="Settings"><Avatar /></button>}
+        {mobile && <button className="chip-av" onClick={e => openMenu(e, mobileAvatarMenu())} aria-label="Account"><Avatar /></button>}
         <h1>Library</h1><span className="grow" />
         <button className="icon-btn" aria-label="New" onClick={e => openMenu(e, createMenu())}><Icon name="plus" /></button>
       </header>
-      <LibraryList big={!mobile} />
+      <LibraryList tiles />
       <div className="view-foot" />
     </div>
   )
@@ -77,6 +77,10 @@ export function Settings() {
   return (
     <div className="view scroll-y pad-view settings">
       <h1 className="section-title">Settings</h1>
+      <section>
+        <div className="set-row"><span>Preferences<small>Theme, playback and equalizer.</small></span>
+          <button className="outline-btn sm" onClick={cmd.prefs}>Open</button></div>
+      </section>
       {supabase && (
         <section>
           <h2>Account</h2>
@@ -94,8 +98,8 @@ export function Settings() {
       )}
       <section>
         <h2>Profile</h2>
-        <label className="set-row"><span>Display name<small>Shown as the owner of your playlists.</small></span>
-          <input value={name} maxLength={30} onChange={e => set({ name: e.target.value })} /></label>
+        {!user && <label className="set-row"><span>Display name<small>Shown as the owner of your playlists.</small></span>
+          <input value={name} maxLength={30} onChange={e => set({ name: e.target.value })} /></label>}
         <div className="set-row"><span>Private session<small>Hide what you play from Recents and history.</small></span>
           <Toggle on={privateSession} onClick={cmd.privateSession} /></div>
       </section>
@@ -126,7 +130,7 @@ export function Settings() {
   )
 }
 
-export const Toggle = ({ on, onClick }) => <button role="switch" aria-checked={on} className={`toggle ${on ? 'on' : ''}`} onClick={onClick}><i /></button>
+export const Toggle = ({ on, onClick, label }) => <button role="switch" aria-checked={on} aria-label={label} className={`toggle ${on ? 'on' : ''}`} onClick={onClick}><i /></button>
 
 const KEYS = [
   ['Play / Pause', 'Space'], ['Next', 'Ctrl + →'], ['Previous', 'Ctrl + ←'], ['Seek forward / back', 'Shift + → / ←'],
@@ -152,6 +156,16 @@ function BugDialog({ close }) {
   )
 }
 
+function RenameDialog({ t, close }) {
+  const [title, setTitle] = useState(t.title)
+  return (
+    <form style={{ display: 'contents' }} onSubmit={e => { e.preventDefault(); if (title.trim()) { renameLocalTrack(t.id, title.trim()); close() } }}>
+      <label className="field"><span>Title</span><input autoFocus required value={title} maxLength={200} onFocus={e => e.target.select()} onChange={e => setTitle(e.target.value)} /></label>
+      <button className="white-btn right">Save</button>
+    </form>
+  )
+}
+
 export function DialogHost() {
   const dialog = useStore(s => s.dialog)
   if (!dialog) return null
@@ -159,8 +173,8 @@ export function DialogHost() {
   return (
     <div className="dialog-scrim" onPointerDown={e => e.target === e.currentTarget && close()}>
       <div className="dialog" role="dialog" aria-modal="true">
-        <header><h2>{dialog === 'keys' ? 'Keyboard shortcuts' : dialog === 'bug' ? 'Report a bug' : 'About Calify'}</h2><button className="icon-btn" aria-label="Close" onClick={close}><Icon name="close" /></button></header>
-        {dialog === 'bug' ? <BugDialog close={close} /> : dialog === 'keys' ? (
+        <header><h2>{dialog.rename ? 'Rename' : dialog === 'keys' ? 'Keyboard shortcuts' : dialog === 'bug' ? 'Report a bug' : 'About Calify'}</h2><button className="icon-btn" aria-label="Close" onClick={close}><Icon name="close" /></button></header>
+        {dialog.rename ? <RenameDialog t={dialog.rename} close={close} /> : dialog === 'bug' ? <BugDialog close={close} /> : dialog === 'keys' ? (
           <dl className="keys">{KEYS.filter(([, b]) => !isWeb() || !/Ctrl \+ [NR=]$|Ctrl \+ = /.test(b)).map(([a, b]) => <div key={a}><dt>{a}</dt><dd><kbd>{b}</kbd></dd></div>)}</dl>
         ) : (
           <div className="about">

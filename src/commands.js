@@ -1,7 +1,7 @@
 import { useStore, isDesktopApp } from './store'
 import { toggle, next, prev, seekBy, setShuffle, cycleRepeat, setVolume, pause } from './player'
-import { importFiles, removeLocal } from './local'
-import { dropTracks } from './prune'
+import { importFiles, removeLocal, updateLocal, setLocalArt } from './local'
+import { dropTracks, patchTrack } from './prune'
 import { supabase } from './supabase'
 import { Capacitor } from '@capacitor/core'
 import { checkForUpdate, installUpdate } from './updates'
@@ -42,6 +42,29 @@ export async function removeLocalTrack(id) {
   S().toastMsg('Removed from Calify')
 }
 
+export async function renameLocalTrack(id, title) {
+  try {
+    const local = await updateLocal(id, { title })
+    useStore.setState(s => ({ ...patchTrack(s, id, { title }), local }))
+  } catch (e) { S().toastMsg("Couldn't rename: " + e.message) }
+}
+
+export function editLocalCover(id) {
+  const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' })
+  input.onchange = async () => {
+    const f = input.files[0]
+    if (!f) return
+    try {
+      await setLocalArt(id, f)
+      const old = S().localArt[id]
+      useStore.setState(s => ({ localArt: { ...s.localArt, [id]: URL.createObjectURL(f) } }))
+      if (old) URL.revokeObjectURL(old)
+      S().toastMsg('Cover updated')
+    } catch (e) { S().toastMsg("Couldn't change the cover: " + e.message) }
+  }
+  input.click()
+}
+
 const zoom = f => {
   const z = f === 1 ? 1 : Math.min(2, Math.max(0.5, Math.round((S().zoom + f) * 10) / 10))
   useStore.setState({ zoom: z })
@@ -54,7 +77,8 @@ export const cmd = {
   exit: () => window.calify?.quit(),
   search: () => { S().go({ name: 'search', q: '' }); setTimeout(() => document.getElementById('search-input')?.focus(), 0) },
   filter: () => { useStore.setState({ libCollapsed: false, libFilterOpen: true }); setTimeout(() => document.getElementById('lib-filter')?.focus(), 0) },
-  prefs: () => S().go({ name: 'settings' }),
+  settings: () => S().go({ name: 'settings' }),
+  prefs: () => S().go({ name: 'preferences' }),
   volume: d => setVolume(S().volume + d),
   zoomIn: () => zoom(0.1), zoomOut: () => zoom(-0.1), zoomReset: () => zoom(1),
   about: () => useStore.setState({ dialog: 'about' }),

@@ -1,16 +1,16 @@
 import { useState } from 'react'
-import { useStore } from '../store'
-import { Art, BigPlay, Spinner, TrackList, TrackArt, fmtLong, useAsync, useMobile } from '../ui'
+import { useStore, displayName } from '../store'
+import { Spinner, TrackList, TrackArt, fmtLong, useAsync } from '../ui'
 import { Field } from '../parts/Coat'
 import { Icon } from '../icons'
-import { setShuffle, addToQueue } from '../player'
+import { setShuffle, addToQueue, playItem } from '../player'
 import { itemMenu } from '../parts/Library'
 import { pickLocalFiles } from '../commands'
 import { CaliCat } from '../parts/CaliCat'
 
 function useCollection(kind, id) {
   const s = useStore()
-  const owner = { owner: s.name }, uid = s.user?.id
+  const owner = { owner: displayName(s) }, uid = s.user?.id
   switch (kind) {
     case 'liked': return { kind, id, name: 'Liked Songs', type: 'Playlist', tracks: s.liked, ...owner }
     case 'local': return { kind, id, name: 'Local Files', type: 'Playlist', tracks: s.local, ...owner, description: 'Music files on this device' }
@@ -25,12 +25,11 @@ function useCollection(kind, id) {
 
 export function Collection({ kind, id }) {
   const c = useCollection(kind, id)
-  const [scrolled, setScrolled] = useState(false)
   const [edit, setEdit] = useState(false)
   const [find, setFind] = useState(false)
   const { openMenu, shuffle, updatePlaylist, deletePlaylist } = useStore()
-  const mobile = useMobile()
   const signedIn = useStore(s => !!s.user)
+  const active = useStore(s => s.playing && s.ctx?.kind === kind && s.ctx?.id === id)
   const cover = c.art || c.tracks?.find(t => t.art)?.art
   if (c.loading) return <div className="view"><Spinner /></div>
   if (c.error || c.missing) return <div className="view empty"><h2>Couldn't open that</h2><p>{c.error?.message || "It may have been removed, or you're offline."}</p></div>
@@ -45,34 +44,28 @@ export function Collection({ kind, id }) {
     ...(['liked', 'playlist', 'local'].includes(kind) ? itemMenu(item).slice(1) : []),
   ].filter(Boolean))
   return (
-    <div className="view scroll-y coll" onScroll={e => setScrolled(e.currentTarget.scrollTop > (mobile ? 240 : 300))}>
-      <div className={`sticky-head ${scrolled ? 'show' : ''}`}>
-        <BigPlay item={item} size={48} /><h3>{c.name}</h3>
-      </div>
-      <header className="coll-head">
+    <div className="view scroll-y coll">
+      <header className="coll-head banner">
+        <Field seed={kind + ':' + id} k="ginger" className="head-ginger" />
         <Field seed={kind + ':' + id} k="spot" className="head-spot" />
-        <div className="coll-art" onClick={() => c.editable && setEdit(true)}>
-          <Field seed={kind + ':' + id} k="ginger" className="head-ginger" />
-          <Art item={{ ...item, art: cover }} />
-        </div>
         <div className="coll-info">
           <h1 className={c.name.length > 22 ? 'long' : ''} onClick={() => c.editable && setEdit(true)}>{c.name}</h1>
           {c.description && <p className="coll-desc">{c.description}</p>}
           <p className="coll-meta">
-            {c.type} • {c.owner && <b>{c.owner}</b>}{c.owner && ' • '}{c.tracks.length} song{c.tracks.length === 1 ? '' : 's'}{total > 0 && `, ${fmtLong(total)}`}
+            {c.tracks.length} song{c.tracks.length === 1 ? '' : 's'}{total > 0 && `, ${fmtLong(total)}`}{c.public && ', public'}
           </p>
-          <div className="action-bar">
-            {c.tracks.length > 0 && <BigPlay item={item} />}
-            {c.tracks.length > 0 && (
-              <button className={`icon-btn tog ${shuffle ? 'on' : ''}`} aria-label="Shuffle" title="Shuffle" onClick={() => setShuffle(!shuffle)}><Icon name="shuffle" size={28} /></button>
-            )}
-            <button className="icon-btn" aria-label="More options" onClick={menu}><Icon name="dots" size={32} /></button>
-          </div>
         </div>
       </header>
+      <div className="deck on-patch">
+        {c.tracks.length > 0 && <>
+          <button className={`deck-btn solid${active ? ' down' : ''}`} onClick={() => playItem(item)}><Icon name={active ? 'pause' : 'play'} size={18} />{active ? 'Pause' : 'Play'}</button>
+          <button className={`deck-btn ${shuffle ? 'solid' : ''}`} aria-pressed={shuffle} onClick={() => setShuffle(!shuffle)}><Icon name="shuffle" size={18} />Shuffle</button>
+        </>}
+        <button className="icon-btn" aria-label="More options" onClick={menu}><Icon name="dots" size={24} /></button>
+      </div>
       <div className="coll-body">
         {c.tracks.length > 0 && (
-          <TrackList tracks={c.tracks} ctx={item} playlistId={c.editable ? id : undefined} showAdded={['liked', 'playlist', 'local'].includes(kind)} />
+          <TrackList tracks={c.tracks} ctx={item} playlistId={c.editable ? id : undefined} />
         )}
         {c.tracks.length === 0 && kind === 'local' && (
           <div className="empty"><Icon name="file" size={48} /><h2>Add your own music</h2><p>Import MP3, M4A, FLAC, WAV or OGG files. Drop .lrc files in too for synced lyrics.</p>
