@@ -5,8 +5,8 @@
 
 export const BOX = { wide: [160, 100], tall: [100, 216] }
 export const LAYOUT = {
-  wide: { art: [12, 14, 56, 58], title: [84, 16, 156, 66], controls: [96, 80, 156, 97] },
-  tall: { art: [14, 22, 86, 94], title: [5, 98, 95, 130], controls: [4, 137, 96, 184], listeners: [4, 190, 96, 210] },
+  wide: { art: [12, 14, 56, 58], title: [84, 16, 156, 66], controls: [96, 80, 156, 97], brand: [4, 4, 14, 7], nav: [120, 3, 157, 8] },
+  tall: { art: [14, 22, 86, 94], title: [5, 98, 95, 130], controls: [4, 137, 96, 184], listeners: [4, 190, 96, 210], brand: [79, 4, 95, 9] },
   // page headers: the ginger field's 100×100 box is twice the cover's size, with the cover at [40, 30, 90, 80]
   band: { art: [40, 30, 90, 80] },
 }
@@ -49,10 +49,10 @@ export function coat(seed, format = 'wide') {
   return format === 'tall' ? {
     ginger: field(r, j(r, 32, 38), j(r, 48, 52), 54, 40, 2, [0.9, 1.06]),   // behind the art, off the left edge
     patch: field(r, 50, j(r, 182, 184), 90, 50, 4, [0.97, 1.03]),            // holds transport and listeners, off sides and bottom
-    spot: field(r, j(r, 96, 100), j(r, 4, 8), 13, 12, 2, [0.9, 1.06]),     // tucked into the top-right corner
+    spot: field(r, j(r, 96, 98), j(r, 2, 4), 24, 16, 3, [0.9, 1.06]),     // the top-right corner, holding the site's wordmark
   } : {
     ginger: field(r, j(r, 26, 31), j(r, 30, 36), 46, 46, 2, [0.9, 1.06]),   // behind the art, off the top-left
     patch: field(r, j(r, 126, 130), j(r, 100, 102), 50, 28, 4, [0.93, 1.05]), // holds the controls, off the bottom-right
-    spot: field(r, j(r, 100, 114), -3, 10, 9, 2, [0.9, 1.06]),               // off the top edge
+    spot: field(r, j(r, 100, 108), -3, 10, 9, 2, [0.9, 1.06]),               // off the top edge, clear of the site's nav
   }
 }

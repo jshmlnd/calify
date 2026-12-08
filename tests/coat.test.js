@@ -32,6 +32,22 @@ test('every coat has the same path structure, so one morphs into the next', () =
   }
 })
 
+test('wide: the wordmark sits on the ginger field and the nav links on clear ground', () => {
+  const L = LAYOUT.wide
+  for (let i = 0; i < 300; i++) {
+    const c = coat('site' + i), g = polygon(c.ginger)
+    for (const pt of grid(L.brand)) assert.ok(inside(g, pt), `site${i}: wordmark point ${pt} off the ginger`)
+    for (const pt of grid(L.nav)) for (const b of [g, polygon(c.patch), polygon(c.spot)]) assert.ok(!inside(b, pt), `site${i}: nav point ${pt} covered`)
+  }
+})
+
+test('tall: the wordmark sits on the corner spot', () => {
+  for (let i = 0; i < 300; i++) {
+    const s = polygon(coat('site' + i, 'tall').spot)
+    for (const pt of grid(LAYOUT.tall.brand)) assert.ok(inside(s, pt), `site${i}: wordmark point ${pt} off the spot`)
+  }
+})
+
 test('band: the ginger field hugs the art from the top-left and never reaches the title', () => {
   const [ax0, ay0, ax1, ay1] = LAYOUT.band.art
   for (let i = 0; i < 300; i++) {

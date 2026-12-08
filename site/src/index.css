@@ -1,0 +1,122 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --color-background: var(--ground);
+  --color-foreground: var(--fg);
+  --color-primary: var(--accent);
+  --color-muted-foreground: var(--sub);
+  --font-sans: 'Figtree', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+}
+
+/* Calico Fields (see DESIGN.md): one ink ground, a ginger field, a cream patch and a spot. Dark only, like the app's default. */
+:root {
+  --ground: #120d0a;
+  --patch: #f6ead8;
+  --accent: #f08a3c;
+  --fg: #fbf3e6;
+  --sub: #c9b8a3;
+  /* names the app's Coat component paints with */
+  --coat-ground: var(--ground);
+  --coat-patch: var(--patch);
+  color-scheme: dark;
+}
+
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--ground); color: var(--fg); font: 400 17px/1.55 var(--font-sans); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent); color: var(--ground); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+a { color: inherit; text-decoration: none; }
+h1, h2, .brand, .code b { font-family: var(--font-display); font-variation-settings: 'wdth' 92; font-weight: 800; }
+
+/* Anything on the cream patch takes the ground's ink. */
+.on-patch { --fg: var(--ground); --sub: color-mix(in srgb, var(--ground) 72%, var(--patch)); color: var(--fg); }
+
+/* ===== The coat (the app's Coat component) ===== */
+.coat { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.coat path { transition: d .7s cubic-bezier(.16, 1, .3, 1); }
+.coat-ginger { fill: var(--accent); }
+.coat-patch, .patch path { fill: var(--patch); }
+@media (prefers-reduced-motion: reduce) { .coat path { transition: none; } }
+
+/* ===== First screen: a Now Playing screen. Positions follow LAYOUT.wide in src/coat.js:
+   a 160×100 grid over the screen, 1 unit = 100cqw/160 across and 1cqh down. ===== */
+/* the patch spills past the first screen with its own soft edge; only the sides are clipped */
+.hero { position: relative; height: max(100svh, 620px); overflow-x: clip; overflow-y: visible; container-type: size; --x: calc(100cqw / 160); --y: 1cqh; }
+.hero > :not(.coat) { position: absolute; }
+.brand { left: calc(var(--x) * 4); top: calc(var(--y) * 3.4); font-size: 28px; letter-spacing: -.035em; color: var(--ground); }
+.hero-nav { left: calc(var(--x) * 120); right: calc(var(--x) * 3); top: calc(var(--y) * 3); display: flex; justify-content: flex-end; gap: 24px; padding-top: 6px; font-size: 15px; color: var(--sub); }
+.hero-nav a:hover { color: var(--fg); }
+.hero-art { left: calc(var(--x) * 12); top: calc(var(--y) * 14); width: min(calc(var(--x) * 44), calc(var(--y) * 44)); aspect-ratio: 1; border-radius: 6px; background: var(--patch); box-shadow: 0 28px 60px -16px rgba(0, 0, 0, .5); display: grid; place-items: center; }
+.hero-art img { width: 78%; height: 78%; }
+.hero-title { left: calc(var(--x) * 84); right: calc(var(--x) * 4); top: calc(var(--y) * 16); bottom: calc(var(--y) * 34); display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+.hero h1 { font-size: clamp(44px, 6.2cqw, 96px); line-height: .94; letter-spacing: -.04em; }
+.phrase { display: block; color: var(--accent); animation: phrase .5s cubic-bezier(.16, 1, .3, 1); }
+@keyframes phrase { from { opacity: 0; transform: translateY(.18em); } }
+@media (prefers-reduced-motion: reduce) { .phrase { animation: none; } }
+.tagline { max-width: 34ch; font-size: 20px; color: var(--sub); }
+.tagline-phone { display: none; }
+.hero-deck { left: calc(var(--x) * 96); right: calc(var(--x) * 4); top: calc(var(--y) * 80); bottom: calc(var(--y) * 3); display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+
+/* Buttons: ink on the patch */
+.downloads { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { display: inline-flex; align-items: center; gap: 10px; height: 50px; padding: 0 22px; border-radius: 10px; font-weight: 600; font-size: 16px; transition: transform .12s; }
+.btn:hover { transform: translateY(-1px); }
+.btn-solid { background: var(--ground); color: var(--patch); }
+.btn-line { box-shadow: inset 0 0 0 1.5px var(--ground); color: var(--ground); }
+.fine { font-size: 14px; color: var(--sub); }
+
+/* ===== Sections on the ground ===== */
+main { position: relative; max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+#features { padding-top: 34vh; }
+.block { padding: 112px 0 40px; }
+.block h2, .get h2 { font-size: clamp(32px, 4.2vw, 52px); line-height: 1; letter-spacing: -.035em; margin: 0 0 14px; }
+.lede { max-width: 52ch; color: var(--sub); margin: 0 0 40px; }
+.features { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 40px; }
+.features li { padding: 22px 0 26px; border-top: 1px solid rgb(251 243 230 / .12); }
+.features h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 18px; font-weight: 600; }
+.features p, .steps { color: var(--sub); margin: 0; }
+.ico { color: var(--sub); flex: none; }
+
+.together { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 56px; }
+.steps { list-style: none; padding: 0; display: grid; gap: 14px; }
+.steps li { display: flex; gap: 12px; }
+.steps b { color: var(--fg); font-weight: 600; }
+.code { position: relative; display: grid; place-items: center; text-align: center; padding: 96px 24px; }
+.code-patch { position: absolute; inset: 0 -6%; width: 112%; height: 100%; }
+.code b { position: relative; font-size: clamp(40px, 5.6vw, 68px); letter-spacing: .01em; line-height: 1; }
+.code small { position: relative; display: block; margin-top: 10px; font-size: 15px; color: var(--sub); }
+
+/* ===== Last screen: the patch runs off both sides and the bottom, like the app's player bar ===== */
+.get { position: relative; overflow: hidden; margin-top: 120px; padding: 180px 24px 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.get-patch { position: absolute; left: -25%; top: 0; width: 150%; height: 210%; }
+.get > :not(.patch) { position: relative; }
+.get h2 { margin: 0; }
+.get > p:not(.fine) { color: var(--sub); margin: 0 0 18px; }
+.get .downloads { justify-content: center; }
+.get footer { width: 100%; max-width: 1080px; margin-top: 120px; padding: 28px 0 40px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 14px; color: var(--sub); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ground) 18%, transparent); }
+.get footer .links { display: flex; gap: 20px; }
+.get footer a:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ===== Phones: the tall Now Playing grid, 100×216 (1 unit = 1cqw across, 100cqh/216 down) ===== */
+@media (max-width: 720px) {
+  .hero { height: max(100svh, 640px); --x: 1cqw; --y: calc(100cqh / 216); }
+  .brand { left: auto; right: 5cqw; top: calc(var(--y) * 3.4); font-size: 22px; color: var(--ground); }
+  .hero-nav { display: none; }
+  .hero-art { left: 50%; top: calc(var(--y) * 22); width: min(72cqw, calc(var(--y) * 72)); transform: translateX(-50%); }
+  .hero-title { left: 5cqw; right: 5cqw; top: calc(var(--y) * 98); bottom: auto; height: calc(var(--y) * 32); }
+  .hero h1 { font-size: clamp(34px, 10.5cqw, 46px); }
+  .hero .tagline:not(.tagline-phone) { display: none; }
+  .hero-deck .tagline-phone { display: block; margin: 18px 0 0; font-size: 18px; }
+  #features { padding-top: calc(100svh / 216 * 36); }
+  .hero-deck { left: 5cqw; right: 5cqw; top: calc(var(--y) * 140); bottom: auto; justify-content: flex-start; }
+  .hero-deck .btn { flex: 1 1 100%; justify-content: center; }
+  .block { padding-top: 72px; }
+  .features { grid-template-columns: 1fr; }
+  .together { grid-template-columns: 1fr; gap: 24px; }
+  .code { padding: 64px 16px; }
+  .get { padding-top: 110px; }
+  .get .downloads { flex-direction: column; width: 100%; }
+  .get .btn { justify-content: center; }
+}
+@media (min-width: 721px) and (max-width: 1000px) { .features { grid-template-columns: 1fr 1fr; } }
