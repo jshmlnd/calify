@@ -19,7 +19,7 @@ function Listeners() {
   return (
     <div className="np-listeners">
       <span className="np-faces">{t.members.slice(0, 5).map(m => <Avatar key={m.id} p={m} size={28} />)}</span>
-      <span>{others.length ? `With ${others.map(m => m.name).slice(0, 2).join(' and ')}${others.length > 2 ? ` and ${others.length - 2} more` : ''}` : 'Waiting for friends'}</span>
+      <span>{others.length ? `With ${others.map(m => m.name).slice(0, 2).join(others.length > 2 ? ', ' : ' and ')}${others.length > 2 ? ` and ${others.length - 2} more` : ''}` : 'Waiting for friends'}</span>
     </div>
   )
 }
