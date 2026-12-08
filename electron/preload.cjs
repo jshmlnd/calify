@@ -5,6 +5,8 @@ contextBridge.exposeInMainWorld('calify', {
   mini: on => ipcRenderer.send('mini', on),
   zoom: f => ipcRenderer.send('zoom', f),
   quit: () => ipcRenderer.send('quit'),
+  // Startup and window behaviour: prefs() reads them, prefs(patch) changes them; both resolve with all three.
+  prefs: patch => ipcRenderer.invoke('prefs', patch),
   auth: url => ipcRenderer.invoke('auth', url),
   // calify://join/CODE: codes arriving now, plus the one Calify was started with. Returns an unsubscribe.
   onJoin: cb => {

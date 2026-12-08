@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { Icon } from '../icons'
 import { LikeButton, TrackArt, Eq, routeOf, trackMenu } from '../ui'
-import { useColor } from '../color'
-import { audio, playAtPos, playFromQueue } from '../player'
+import { audio, playAtPos, playFromQueue, setOutput } from '../player'
 import { useLyrics, LyricsLines } from './Lyrics'
 import { CaliCat } from './CaliCat'
 import { TogetherPanel } from './Together'
@@ -30,8 +29,6 @@ const Close = () => (
 
 function NowPlaying() {
   const { current, ctx, go, openMenu, upNext, order, pos, ctxTracks } = useStore()
-  const artUrl = useStore(s => current && (current.art || s.localArt[current.id]))
-  const color = useColor(artUrl, current?.title, 0.3, 0.45)
   const lyrics = useLyrics(current)
   if (!current) return <div className="rp-empty"><header className="rp-head"><h3>Now playing</h3><Close /></header><p>Play something to see it here.</p></div>
   const nextUp = upNext[0] || ctxTracks[order[pos + 1]]
@@ -52,7 +49,7 @@ function NowPlaying() {
           <LikeButton track={current} size={24} always />
         </div>
         {lyrics.status === 'ok' && (
-          <section className="np-card np-lyrics" style={{ background: color }}>
+          <section className="np-card np-lyrics">
             <header><h4>Lyrics</h4><button className="mini-pill" onClick={() => go({ name: 'lyrics' })}>Show lyrics</button></header>
             <div className="np-lyrics-box scroll-y"><LyricsLines lyrics={lyrics.data} /></div>
           </section>
@@ -86,7 +83,7 @@ export function Queue() {
     <div className="rp-scroll scroll-y">
       <header className="rp-head sticky tabs">
         <button className={tab === 'queue' ? 'on' : ''} onClick={() => setTab('queue')}>Queue</button>
-        <button className={tab === 'recent' ? 'on' : ''} onClick={() => setTab('recent')}>Recently played</button>
+        <button className={tab === 'recent' ? 'on' : ''} onClick={() => setTab('recent')}>History</button>
         <span className="grow" /><Close />
       </header>
       {tab === 'queue' ? (
@@ -114,25 +111,24 @@ function Devices() {
   const [devices, setDevices] = useState([])
   const [sink, setSink] = useState(audio.sinkId || 'default')
   useEffect(() => {
-    navigator.mediaDevices?.enumerateDevices().then(d => setDevices(d.filter(x => x.kind === 'audiooutput' && x.deviceId !== 'communications'))).catch(() => {})
+    const m = navigator.mediaDevices
+    const list = () => m?.enumerateDevices().then(d => setDevices(d.filter(x => x.kind === 'audiooutput' && x.deviceId !== 'communications'))).catch(() => {})
+    list()
+    m?.addEventListener('devicechange', list)
+    return () => m?.removeEventListener('devicechange', list)
   }, [])
   const label = d => (d.label || 'This computer').replace(/^Default - /, '')
   const cur = devices.find(d => d.deviceId === sink) || devices[0]
   const others = devices.filter(d => d !== cur && d.deviceId !== 'default')
-  const pick = d => audio.setSinkId?.(d.deviceId).then(() => setSink(d.deviceId)).catch(() => useStore.getState().toastMsg("Couldn't switch to that device"))
+  const pick = d => setOutput(d.deviceId).then(() => setSink(d.deviceId)).catch(() => useStore.getState().toastMsg("Couldn't switch to that device"))
   return (
     <div className="rp-scroll scroll-y devices">
-      <header className="rp-head"><h3>Connect</h3><Close /></header>
+      <header className="rp-head"><h3>Speakers</h3><Close /></header>
       <div className="dev-current"><Icon name="laptop" size={28} className="green" /><div><b className="green">{cur ? label(cur) : 'This computer'}</b><small>This computer</small></div></div>
       {others.length ? <>
-        <h4>Select another device</h4>
+        <h4>Switch to</h4>
         {others.map(d => <button key={d.deviceId} className="dev-row" onClick={() => pick(d)}><Icon name="laptop" size={24} /><span>{label(d)}</span></button>)}
-      </> : <>
-        <h4>No other devices found</h4>
-        <div className="dev-tip"><Icon name="wifi" size={24} /><div><b>Check your WiFi</b><small>Connect the devices you're using to the same WiFi.</small></div></div>
-        <div className="dev-tip"><Icon name="devices" size={24} /><div><b>Play from another device</b><small>It will automatically appear here.</small></div></div>
-        <div className="dev-tip"><Icon name="power" size={24} /><div><b>Restart your speaker</b><small>Or follow setup instructions if it's a new device.</small></div></div>
-      </>}
+      </> : <p className="dev-none">Plug in or pair a speaker or headphones and it shows up here.</p>}
     </div>
   )
 }

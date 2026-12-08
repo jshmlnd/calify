@@ -1,10 +1,11 @@
 import { useStore, isDesktopApp } from './store'
 import { toggle, next, prev, seekBy, setShuffle, cycleRepeat, setVolume, pause } from './player'
-import { importFiles, removeLocal } from './local'
-import { dropTracks } from './prune'
+import { importFiles, removeLocal, updateLocal, setLocalArt } from './local'
+import { dropTracks, patchTrack } from './prune'
 import { supabase } from './supabase'
 import { Capacitor } from '@capacitor/core'
 import { checkForUpdate, installUpdate } from './updates'
+import { isWeb, browserKeeps } from './web'
 
 const S = () => useStore.getState()
 
@@ -16,7 +17,8 @@ export function pickLocalFiles() {
     try {
       const { tracks, art, count } = await importFiles(input.files, (i, n) => S().toastMsg(`Importing ${i} of ${n}…`))
       useStore.setState(s => ({ local: tracks, localArt: { ...s.localArt, ...art } }))
-      S().toastMsg(count ? `Added ${count} song${count > 1 ? 's' : ''} to Local Files` : 'No audio files found')
+      if (count && isWeb()) navigator.storage?.persist?.().catch(() => {})
+      S().toastMsg(count ? `Added ${count} song${count > 1 ? 's' : ''} to Local Files${isWeb() ? '. They stay in this browser only.' : ''}` : 'No audio files found')
       if (count) S().go({ name: 'collection', kind: 'local', id: 'local' })
     } catch (e) { S().toastMsg('Import failed: ' + e.message) }
   }
@@ -40,6 +42,29 @@ export async function removeLocalTrack(id) {
   S().toastMsg('Removed from Calify')
 }
 
+export async function renameLocalTrack(id, title) {
+  try {
+    const local = await updateLocal(id, { title })
+    useStore.setState(s => ({ ...patchTrack(s, id, { title }), local }))
+  } catch (e) { S().toastMsg("Couldn't rename: " + e.message) }
+}
+
+export function editLocalCover(id) {
+  const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' })
+  input.onchange = async () => {
+    const f = input.files[0]
+    if (!f) return
+    try {
+      await setLocalArt(id, f)
+      const old = S().localArt[id]
+      useStore.setState(s => ({ localArt: { ...s.localArt, [id]: URL.createObjectURL(f) } }))
+      if (old) URL.revokeObjectURL(old)
+      S().toastMsg('Cover updated')
+    } catch (e) { S().toastMsg("Couldn't change the cover: " + e.message) }
+  }
+  input.click()
+}
+
 const zoom = f => {
   const z = f === 1 ? 1 : Math.min(2, Math.max(0.5, Math.round((S().zoom + f) * 10) / 10))
   useStore.setState({ zoom: z })
@@ -52,7 +77,8 @@ export const cmd = {
   exit: () => window.calify?.quit(),
   search: () => { S().go({ name: 'search', q: '' }); setTimeout(() => document.getElementById('search-input')?.focus(), 0) },
   filter: () => { useStore.setState({ libCollapsed: false, libFilterOpen: true }); setTimeout(() => document.getElementById('lib-filter')?.focus(), 0) },
-  prefs: () => S().go({ name: 'settings' }),
+  settings: () => S().go({ name: 'settings' }),
+  prefs: () => S().go({ name: 'preferences' }),
   volume: d => setVolume(S().volume + d),
   zoomIn: () => zoom(0.1), zoomOut: () => zoom(-0.1), zoomReset: () => zoom(1),
   about: () => useStore.setState({ dialog: 'about' }),
@@ -92,9 +118,12 @@ const edit = c => () => {
   else document.execCommand(c)
 }
 
+// Shortcut labels for keys the browser keeps are left off in the web player.
+const own = shortcut => isWeb() ? undefined : shortcut
+
 export const appMenu = () => [
   { label: 'File', sub: [
-    { label: 'New Playlist', shortcut: 'Ctrl+N', onClick: cmd.newPlaylist },
+    { label: 'New Playlist', shortcut: own('Ctrl+N'), onClick: cmd.newPlaylist },
     { label: 'Import Local Files…', onClick: pickLocalFiles },
     '-',
     { label: 'Private Session', checked: S().privateSession, onClick: cmd.privateSession },
@@ -117,9 +146,9 @@ export const appMenu = () => [
     { label: 'Preferences…', shortcut: 'Ctrl+P', onClick: cmd.prefs },
   ] },
   { label: 'View', sub: [
-    { label: 'Zoom In', shortcut: 'Ctrl+=', onClick: cmd.zoomIn, disabled: !isDesktopApp },
-    { label: 'Zoom Out', shortcut: 'Ctrl+-', onClick: cmd.zoomOut, disabled: !isDesktopApp },
-    { label: 'Reset Zoom', shortcut: 'Ctrl+0', onClick: cmd.zoomReset, disabled: !isDesktopApp },
+    { label: 'Zoom In', shortcut: own('Ctrl+='), onClick: cmd.zoomIn, disabled: !isDesktopApp },
+    { label: 'Zoom Out', shortcut: own('Ctrl+-'), onClick: cmd.zoomOut, disabled: !isDesktopApp },
+    { label: 'Reset Zoom', shortcut: own('Ctrl+0'), onClick: cmd.zoomReset, disabled: !isDesktopApp },
   ] },
   { label: 'Playback', sub: [
     { label: S().playing ? 'Pause' : 'Play', shortcut: 'Space', onClick: toggle },
@@ -130,7 +159,7 @@ export const appMenu = () => [
     { label: 'Seek Backward', shortcut: 'Shift+Left Arrow', onClick: () => seekBy(-5) },
     '-',
     { label: 'Shuffle', shortcut: 'Ctrl+S', checked: S().shuffle, onClick: () => setShuffle(!S().shuffle) },
-    { label: 'Repeat', shortcut: 'Ctrl+R', checked: S().repeat !== 'off', onClick: cycleRepeat },
+    { label: 'Repeat', shortcut: own('Ctrl+R'), checked: S().repeat !== 'off', onClick: cycleRepeat },
     '-',
     { label: 'Volume Up', shortcut: 'Ctrl+Up Arrow', onClick: () => cmd.volume(0.1) },
     { label: 'Volume Down', shortcut: 'Ctrl+Down Arrow', onClick: () => cmd.volume(-0.1) },
@@ -147,6 +176,7 @@ export function onKey(e) {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable
   const ctrl = e.ctrlKey || e.metaKey
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
+  if (ctrl && isWeb() && browserKeeps(k)) return
   let fn
   if (ctrl && e.shiftKey && k === 'q') fn = cmd.exit
   else if (ctrl && !e.shiftKey) {

@@ -61,3 +61,11 @@ export async function removeLocal(id) {
 }
 
 export const localFile = id => get('file:' + id)
+
+export async function updateLocal(id, patch) {
+  const all = ((await get('localTracks')) || []).map(t => t.id === id ? { ...t, ...patch } : t)
+  await set('localTracks', all)
+  return all
+}
+
+export const setLocalArt = (id, blob) => set('art:' + id, blob)

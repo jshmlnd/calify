@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dropTracks } from '../src/prune.js'
+import { dropTracks, patchTrack } from '../src/prune.js'
 
 const g = { id: 'g' }, k = { id: 'k' }, k2 = { id: 'k2' }, isGone = t => !!t && t.id === 'g'
 
@@ -34,4 +34,17 @@ test('removing a non-current track keeps the queue pointer on the same track', (
   const s = { ctxTracks: [g, k, k2], order: [2, 0, 1], pos: 2, current: k }
   const out = dropTracks(s, isGone, new Set())
   assert.equal(out.ctxTracks[out.order[out.pos]], s.ctxTracks[s.order[s.pos]])
+})
+
+test('patchTrack renames a track in every list it is copied into', () => {
+  const a = { id: 'a', title: 'Old' }, b = { id: 'b', title: 'B' }
+  const out = patchTrack({
+    liked: [a, b], history: [a], upNext: [a], playlists: [{ id: 'p', tracks: [b, a] }],
+    recentSearches: [{ kind: 'track', track: a }, { kind: 'playlist' }], ctxTracks: [a, b], current: a, volume: 1,
+  }, 'a', { title: 'New' })
+  const n = { id: 'a', title: 'New' }
+  assert.deepEqual([out.liked, out.history, out.upNext, out.ctxTracks], [[n, b], [n], [n], [n, b]])
+  assert.deepEqual(out.playlists, [{ id: 'p', tracks: [b, n] }])
+  assert.deepEqual(out.recentSearches, [{ kind: 'track', track: n }, { kind: 'playlist' }])
+  assert.deepEqual(out.current, n); assert.equal(out.volume, 1); assert.equal(a.title, 'Old')
 })

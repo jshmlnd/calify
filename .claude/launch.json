@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "calify-web", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "--port", "5173", "--strictPort"], "port": 5173 }
+    { "name": "calify-web", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "--port", "5173", "--strictPort"], "port": 5173 },
+    { "name": "calify-site", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "site", "run", "dev", "--", "--port", "8788"], "port": 8788 }
   ]
 }

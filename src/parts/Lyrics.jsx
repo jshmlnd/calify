@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchLyrics } from '../lyrics'
 import { usePos, seek } from '../player'
+import { useStore } from '../store'
 
 export function useLyrics(track) {
   const [st, setSt] = useState({ status: 'loading', data: null })
@@ -28,7 +29,7 @@ export function LyricsLines({ lyrics, className = '', scroll = true }) {
     if (!scroll || cur < 0) return
     const el = box.current?.children[cur]
     const sc = box.current?.closest('.scroll-y')
-    if (el && sc) sc.scrollTo({ top: el.offsetTop - sc.clientHeight * 0.35, behavior: 'smooth' })
+    if (el && sc) sc.scrollTo({ top: el.offsetTop - sc.clientHeight * 0.35, behavior: useStore.getState().motion ? 'smooth' : 'auto' })
   }, [cur])
   return (
     <div ref={box} className={`lyrics-lines ${lyrics.synced ? 'synced' : ''} ${className}`}>

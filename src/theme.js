@@ -46,6 +46,12 @@ export function accentVars(accent, theme) {
   return { '--accent': base, '--on-accent': onAccent(base), '--accent-2': fromHsl(h, s, Math.min(1, Math.max(0, l + (t === 'daylight' ? -.06 : .06)))) }
 }
 
+// The Preferences light/dark choice wins over the profile's theme.
+export function effectiveTheme(pref, profileTheme) {
+  const t = THEMES.includes(profileTheme) ? profileTheme : 'calico'
+  return pref === 'light' ? 'daylight' : pref === 'dark' && t === 'daylight' ? 'calico' : t
+}
+
 export function applyTheme({ theme, accent } = {}) {
   const t = THEMES.includes(theme) ? theme : 'calico'
   const root = document.documentElement

@@ -3,6 +3,21 @@ export const APP_VERSION = __APP_VERSION__
 
 export const CHANGELOG = [
   {
+    version: '1.2.0', date: '2026-12-09',
+    new: [
+      'A new calico look: every song and list wears its own coat',
+      'Soft, pressable controls, and the sleeping cat moves',
+      'Preferences: light or dark, animations, autoplay, crossfade and an equalizer (crossfade and equalizer on Windows and web)',
+      'Windows: open at login, close to tray, start minimized',
+      'Rename your songs and change their covers',
+      'A web player at play.calify.zjkm.tech',
+    ],
+    fixed: [
+      'The speaker button only appears where it can switch speakers (Windows)',
+      "Listen together: listeners' audio is no longer blocked from the join page",
+    ],
+  },
+  {
     version: '1.1.2', date: '2026-11-18',
     new: [],
     fixed: ['Windows: updates install again (if one failed, uninstall Calify and install this version once)'],

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { applyTheme } from './theme'
+import { applyTheme, effectiveTheme } from './theme'
+import { Preferences } from './views/Preferences'
 import { Capacitor } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
 import { useStore, useRoute } from './store'
@@ -7,20 +8,40 @@ import { MenuHost, Toast, useMobile } from './ui'
 import { onKey, checkUpdates, installAndroid } from './commands'
 import { loadLocal } from './local'
 import { APP_VERSION } from './changelog'
-import { initAuth, finishSignIn } from './supabase'
+import { supabase, initAuth, finishSignIn } from './supabase'
+import { isWeb, stashJoin, takeJoin } from './web'
 import { TopBar } from './parts/TopBar'
 import { Library } from './parts/Library'
 import { PlayerBar } from './parts/PlayerBar'
 import { RightPanel } from './parts/RightPanel'
 import { InvitePrompt, join } from './parts/Together'
 import { normalizeCode } from './together/codes'
-import { FullScreen, MiniWindow, MobileMini, MobileNav, MobileNowPlaying } from './parts/Overlays'
+import { FullScreen, MiniWindow, MobileBack, MobileMini, MobileNav, MobileNowPlaying } from './parts/Overlays'
 import { Home, Section } from './views/Home'
 import { Search } from './views/Search'
 import { Collection } from './views/Collection'
 import { Profile, PublicPlaylist } from './views/Profile'
 import { People } from './views/People'
 import { DialogHost, LibraryPage, LyricsView, Settings, WhatsNew } from './views/Misc'
+
+// Links never join without asking.
+const joinFromLink = code => { const c = normalizeCode(code); if (!c || confirm(`Join the Listen together session ${c}?`)) join(code) }
+const session = () => { try { return sessionStorage } catch { return undefined } }   // blocked in strict privacy modes
+
+// Web player: pick up ?join= before initAuth rewrites the address, and tell a signed-out visitor to sign in.
+function webJoin() {
+  const returning = new URLSearchParams(location.search).has('code')
+  const rest = stashJoin(location.search, session())
+  if (rest !== location.search) history.replaceState(null, '', location.pathname.replace(/^\/+/, '/') + rest)
+  let code
+  try { code = session().getItem('calify.join') } catch {}
+  if (!code || returning || !supabase) return
+  supabase.auth.getSession().then(({ data }) => {
+    if (data.session) return
+    useStore.setState({ panel: 'together' })
+    useStore.getState().toastMsg(`Sign in with Google to join ${code}`)
+  })
+}
 
 function View() {
   const r = useRoute()
@@ -31,6 +52,7 @@ function View() {
     case 'whatsnew': return <WhatsNew />
     case 'settings': return <Settings />
     case 'library': return <LibraryPage />
+    case 'preferences': return <Preferences />
     case 'profile': return <Profile key={r.id} id={r.id} />
     case 'pplaylist': return <PublicPlaylist key={r.id} id={r.id} />
     case 'people': return <People key={r.id + r.which} id={r.id} which={r.which} />
@@ -60,15 +82,20 @@ function Resizer() {
     if (w < 200) useStore.setState({ libCollapsed: true })
     else useStore.setState({ libCollapsed: false, libWidth: Math.min(600, Math.max(280, w)) })
   }
-  return <div className="resizer" role="separator" aria-label="Resize Your Library" onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={move} />
+  return <div className="resizer" role="separator" aria-label="Resize library" onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={move} />
 }
 
 export default function App() {
   const { mini, fullscreen, libCollapsed, libWidth, panel, navI } = useStore()
   const mobile = useMobile()
   const profile = useStore(s => s.profile), user = useStore(s => s.user)
-  // Persisted profile applies at boot (before any network); signed out is always Calico + ginger.
-  useEffect(() => { applyTheme(user && profile ? profile : {}) }, [profile, user])
+  // Persisted profile applies at boot (before any network); signed out is Calico + ginger, or Daylight if chosen in Preferences.
+  const themePref = useStore(s => s.themePref), motion = useStore(s => s.motion)
+  useEffect(() => {
+    const p = (user && profile) || {}
+    applyTheme({ ...p, theme: effectiveTheme(themePref, p.theme) })
+  }, [profile, user, themePref])
+  useEffect(() => { document.documentElement.classList.toggle('no-motion', !motion) }, [motion])
   // Android checks quietly on start at most once a day (desktop: 10 s after start, below). A failed check doesn't count.
   useEffect(() => {
     if (Capacitor.getPlatform() !== 'android') return
@@ -88,8 +115,8 @@ export default function App() {
     }
     loadLocal().then(({ tracks, art }) => useStore.setState({ local: tracks, localArt: art })).catch(() => {}).then(welcome)
     window.calify?.zoom(useStore.getState().zoom)
+    if (isWeb()) webJoin()
     initAuth()
-    const joinFromLink = code => { const c = normalizeCode(code); if (!c || confirm(`Join the Listen together session ${c}?`)) join(code) }   // links never join without asking
     const offJoin = window.calify?.onJoin?.(joinFromLink)   // calify://join/CODE handed over by the Electron main process
     const offUpdate = window.calify?.updates?.onReady(version => useStore.setState({ update: { version } }))
     const updTimer = window.calify?.updates && setTimeout(() => checkUpdates(true), 10000)
@@ -115,11 +142,18 @@ export default function App() {
     return () => { removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', vis); offJoin?.(); offUpdate?.(); clearTimeout(updTimer) }
   }, [])
 
+  // Declared after the startup effect so a join link is stored before it is read.
+  useEffect(() => {
+    const code = user && isWeb() && takeJoin(session())
+    if (code) joinFromLink(code)
+  }, [user])
+
   if (mini) return <MiniWindow />
 
   if (mobile) return (
     <div className="app mobile">
       <main className="m-main" key={navI}><View /></main>
+      <MobileBack />
       <MobileMini />
       <MobileNav />
       <MobileNowPlaying />

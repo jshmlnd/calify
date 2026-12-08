@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore, useRoute } from '../store'
+import { useStore, useRoute, displayName } from '../store'
 import { Icon } from '../icons'
 import { Art, TrackArt, routeOf } from '../ui'
 import { appMenu, cmd, pickLocalFiles, canUpdate, checkUpdates } from '../commands'
@@ -10,7 +10,7 @@ import { useImageUrl } from '../social'
 // Own avatar by default; `p` (a profiles row) shows someone's profile photo instead.
 export function Avatar({ size = 32, p }) {
   const own = useStore(s => s.user && s.profile)
-  const myName = useStore(s => s.name)
+  const myName = useStore(displayName)
   const priv = useStore(s => !p && s.privateSession)
   const google = useStore(s => s.user?.avatarUrl)
   const signed = useImageUrl((p || own)?.avatar_path)
@@ -48,7 +48,8 @@ export const accountItems = () => {
 
 export const avatarMenu = () => [
   ...(supabase ? [...accountItems(), '-'] : []),
-  { label: 'Settings', icon: 'sliders', onClick: cmd.prefs },
+  { label: 'Settings', icon: 'sliders', onClick: cmd.settings },
+  { label: 'Preferences', icon: 'sliders', onClick: cmd.prefs },
   { label: 'Import local files', icon: 'file', onClick: pickLocalFiles },
   { label: 'Private session', icon: 'user', checked: useStore.getState().privateSession, onClick: cmd.privateSession },
   '-',
@@ -59,6 +60,18 @@ export const avatarMenu = () => [
   ...(window.calify ? [{ label: 'Exit', onClick: cmd.exit }] : []),
 ].filter(Boolean)
 
+// The phone avatar's dropdown (Home and Library headers). Profile needs an account.
+export const mobileAvatarMenu = () => {
+  const user = useStore.getState().user
+  return [
+    { label: 'Settings', onClick: cmd.settings },
+    supabase && { label: 'Profile', disabled: !user, onClick: () => useStore.getState().go({ name: 'profile', id: user.id }) },
+    { label: 'About', onClick: cmd.about },
+    { label: 'Preferences', onClick: cmd.prefs },
+    supabase && (user ? { label: 'Sign out', onClick: signOutCmd } : { label: 'Login', onClick: signInCmd }),
+  ].filter(Boolean)
+}
+
 export function TopBar() {
   const { navI, nav, back, fwd, go, openMenu, setPanel } = useStore()
   const panel = useStore(s => s.panel)
@@ -66,18 +79,14 @@ export function TopBar() {
   return (
     <header className="topbar">
       <div className="tb-side">
-        <button className="icon-btn nodrag" aria-label="Menu" title="Menu" onClick={e => openMenu(e, appMenu())}><Icon name="dots" size={20} /></button>
+        <button className={`wordmark nodrag ${r.name === 'home' ? 'on' : ''}`} aria-label="Home" title="Home" onClick={() => go({ name: 'home' })}>Calify</button>
         <button className="icon-btn nodrag" aria-label="Go back" title="Go back" disabled={navI === 0} onClick={back}><Icon name="back" size={20} /></button>
         <button className="icon-btn nodrag" aria-label="Go forward" title="Go forward" disabled={navI >= nav.length - 1} onClick={fwd}><Icon name="fwd" size={20} /></button>
-      </div>
-      <div className="tb-center">
-        <button className={`home-btn nodrag ${r.name === 'home' ? 'on' : ''}`} aria-label="Home" title="Home" onClick={() => go({ name: 'home' })}>
-          <Icon name={r.name === 'home' ? 'home' : 'homeO'} />
-        </button>
         <SearchBox />
       </div>
       <div className="tb-side tb-right">
         <button className={`icon-btn nodrag ${panel === 'together' ? 'on' : ''}`} aria-label="Listen together" title="Listen together" onClick={() => setPanel('together')}><Icon name="friends" size={20} /></button>
+        <button className="icon-btn nodrag" aria-label="Menu" title="Menu" onClick={e => openMenu(e, appMenu())}><Icon name="dots" size={20} /></button>
         <button className="avatar-btn nodrag" aria-label="Account" title="Account" onClick={e => openMenu(e, avatarMenu())}><Avatar /></button>
       </div>
     </header>
@@ -101,15 +110,11 @@ function SearchBox() {
   return (
     <div className={`searchbox nodrag ${focus ? 'focus' : ''}`}>
       <Icon name="search" size={22} className="sb-icon" />
-      <input id="search-input" placeholder="What do you want to play?" value={q} autoComplete="off" spellCheck="false"
+      <input id="search-input" placeholder="Search your music" value={q} autoComplete="off" spellCheck="false"
         onChange={e => setQ(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)}
         onKeyDown={e => e.key === 'Escape' && e.currentTarget.blur()} aria-label="Search" />
       {focus && !q && <span className="sb-kbd"><kbd>Ctrl</kbd><kbd>L</kbd></span>}
       {q && <button className="icon-btn sb-clear" aria-label="Clear search" onClick={() => setQ('')}><Icon name="close" size={18} /></button>}
-      <span className="sb-div" />
-      <button className={`icon-btn sb-browse ${r.name === 'search' && !q ? 'on' : ''}`} aria-label="Browse" title="Browse" onClick={() => go({ name: 'search', q: '' })}>
-        <Icon name="browse" size={22} />
-      </button>
       {focus && !q && recentSearches.length > 0 && (
         <div className="sb-drop" onMouseDown={e => e.preventDefault()}>
           <h4>Recent searches</h4>

@@ -1,6 +1,6 @@
 # Calify
 
-A music player for Windows and Android.
+A music player for Windows, Android and the web.
 
 - **Your own music:** import MP3 / M4A / FLAC / WAV / OGG files (tags and cover art are read; a matching `.lrc` file gives synced lyrics). Remove a single imported file with **Remove from Calify**.
 - **Lyrics:** synced lyrics from [LRCLIB](https://lrclib.net).
@@ -13,6 +13,12 @@ A music player for Windows and Android.
 ## Install
 
 Download from the [latest release](https://github.com/jshmlnd/calify/releases/latest): `Calify-Setup-<version>.exe` for Windows, the `.apk` for Android (allow "Install unknown apps" once).
+
+## Web player
+
+[play.calify.zjkm.tech](https://play.calify.zjkm.tech) is the same app in a browser. The differences: no miniplayer or in-app updates (reload for the latest), imported songs stay in that browser only, and hosting Listen together needs Chrome or Edge.
+
+Deploy it with `npm run deploy:web` (`-- --dry-run` to check first). Once, add `https://play.calify.zjkm.tech` to Supabase Authentication, URL Configuration, Redirect URLs.
 
 ## Develop
 
@@ -38,7 +44,7 @@ The APK lands in `android/app/build/outputs/apk/debug/app-debug.apk`.
    npx supabase functions deploy turn-credentials
    ```
    Bug reports land in the Supabase dashboard.
-3. **Site** (join link and privacy pages): `cd site && npx wrangler deploy` (served at calify.zjkm.tech).
+3. **Site** (home, join link and privacy pages; React + Vite in `site/`): `cd site && npm install && npm run deploy` (served at calify.zjkm.tech).
 4. **Release**: needs `gh` logged in as the repo owner and JAVA_HOME set to JDK 21.
    ```bash
    npm run release -- --dry-run   # build and check, publish nothing

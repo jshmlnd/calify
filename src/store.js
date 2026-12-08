@@ -29,6 +29,10 @@ export const useStore = create(persist((set, get) => ({
   ctx: null, ctxTracks: [], order: [], pos: -1, upNext: [],
   shuffle: false, repeat: 'off', volume: 0.8, muted: false,
 
+  // ---- preferences
+  autoplay: false, crossfade: 0, eq: [0, 0, 0, 0, 0], motion: true,
+  themePref: null,      // 'light' | 'dark' | null (follow the profile's theme)
+
   // ---- ui
   nav: [{ name: 'home' }], navI: 0,
   panel: null,            // 'np' | 'queue' | 'devices' | 'together'
@@ -81,7 +85,7 @@ export const useStore = create(persist((set, get) => ({
     if (p?.public && p.public !== get().user?.id) return get().toastMsg('Sign in to delete a public playlist, or make it private first')
     set(s => ({ playlists: s.playlists.filter(p => p.id !== id), recents: s.recents.filter(r => r.id !== id) }))
     get().go({ name: 'home' })
-    get().toastMsg('Removed from Your Library')
+    get().toastMsg('Removed from your library')
   },
   addToPlaylist: (id, tracks) => {
     if (tracks.some(t => t.fromHost)) return get().toastMsg(HOST_ONLY)
@@ -112,4 +116,6 @@ export const useStore = create(persist((set, get) => ({
 export const route = () => { const s = useStore.getState(); return s.nav[s.navI] }
 export const useRoute = () => useStore(s => s.nav[s.navI])
 export const useArt = t => useStore(s => t && (t.art || s.localArt[t.id]))
+// Signed in, your name is the profile's; signed out, the one typed in Settings.
+export const displayName = s => (s.user && s.profile?.name) || s.name
 export const isDesktopApp = !!window.calify

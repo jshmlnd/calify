@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
-import { useStore } from '../store'
-import { useColor } from '../color'
+import { useStore, isDesktopApp } from '../store'
 import { Icon } from '../icons'
 import { LikeButton, TrackArt } from '../ui'
 import { Controls, Progress, Volume } from './PlayerBar'
@@ -8,33 +7,52 @@ import { useLyrics, LyricsLines } from './Lyrics'
 import { usePos, toggle } from '../player'
 import { CaliCat } from './CaliCat'
 import { createMenu } from './Library'
+import { Coat } from './Coat'
+import { Avatar } from './TopBar'
+
+// Who's listening, when a Listen together session is on.
+function Listeners() {
+  const t = useStore(s => s.together), me = useStore(s => s.user?.id)
+  if (!t?.members?.length) return null
+  const others = t.members.filter(m => m.id !== me)
+  return (
+    <div className="np-listeners">
+      <span className="np-faces">{t.members.slice(0, 5).map(m => <Avatar key={m.id} p={m} size={28} />)}</span>
+      <span>{others.length ? `With ${others.map(m => m.name).slice(0, 2).join(others.length > 2 ? ', ' : ' and ')}${others.length > 2 ? ` and ${others.length - 2} more` : ''}` : 'Waiting for friends'}</span>
+    </div>
+  )
+}
 
 // Mobile: full-screen "Now Playing" sheet.
 export function MobileNowPlaying() {
   const { current, ctx, npOpen, go, setPanel } = useStore()
-  const art = useStore(s => current && (current.art || s.localArt[current.id]))
-  const color = useColor(art, current?.title, 0.32, 0.55)
   const lyrics = useLyrics(npOpen ? current : null)
   if (!npOpen || !current) return null
   const close = () => useStore.setState({ npOpen: false })
   return (
-    <div className="m-np scroll-y" style={{ '--c': color }}>
-      <header className="m-np-head">
-        <button className="icon-btn" aria-label="Close" onClick={close}><Icon name="down" /></button>
-        <div><small>PLAYING FROM PLAYLIST</small><b>{ctx?.name || 'Calify'}</b></div>
-        <button className="icon-btn" aria-label="Queue" onClick={() => { close(); setPanel('queue') }}><Icon name="queue" /></button>
-      </header>
-      <div className="m-np-art cat-perch"><TrackArt track={current} /><CaliCat size={92} /></div>
-      <div className="m-np-meta">
-        <div><h2>{current.title}</h2><p>{current.artist}</p></div>
-        <LikeButton track={current} size={28} always />
-      </div>
-      <Progress />
-      <Controls big />
-      <div className="m-np-tools">
-        <button className="icon-btn" aria-label="Connect to a device" onClick={() => { close(); setPanel('devices') }}><Icon name="devices" size={20} /></button>
-        <button className="icon-btn" aria-label="Listen together" onClick={() => { close(); setPanel('together') }}><Icon name="friends" size={20} /></button>
-        <button className="icon-btn" aria-label="Queue" onClick={() => { close(); setPanel('queue') }}><Icon name="queue" size={20} /></button>
+    <div className="m-np coat-ground scroll-y">
+      <div className="m-np-screen">
+        <Coat seed={current.id} format="tall" />
+        <header className="m-np-head">
+          <button className="icon-btn" aria-label="Close" onClick={close}><Icon name="down" /></button>
+          <b>{ctx?.name || 'Your library'}</b>
+          <span />
+        </header>
+        <div className="m-np-art cat-perch"><TrackArt track={current} /><CaliCat size={84} /></div>
+        <div className="m-np-meta">
+          <div><h2>{current.title}</h2><p>{current.artist}</p></div>
+          <LikeButton track={current} size={28} always />
+        </div>
+        <div className="m-np-progress"><Progress /></div>
+        <div className="m-np-deck on-patch">
+          <Controls big />
+          <div className="m-np-tools">
+            {isDesktopApp && <button className="icon-btn" aria-label="Choose a speaker" onClick={() => { close(); setPanel('devices') }}><Icon name="devices" size={20} /></button>}
+            <button className="icon-btn" aria-label="Listen together" onClick={() => { close(); setPanel('together') }}><Icon name="friends" size={20} /></button>
+            <button className="icon-btn" aria-label="Queue" onClick={() => { close(); setPanel('queue') }}><Icon name="queue" size={20} /></button>
+          </div>
+        </div>
+        <Listeners />
       </div>
       {lyrics.status === 'ok' && (
         <section className="np-card np-lyrics m-lyrics" onClick={() => go({ name: 'lyrics' })}>
@@ -49,11 +67,9 @@ export function MobileNowPlaying() {
 // Mobile: floating mini player above the bottom nav.
 export function MobileMini() {
   const { current, playing } = useStore()
-  const art = useStore(s => current && (current.art || s.localArt[current.id]))
-  const color = useColor(art, current?.title, 0.24, 0.5)
   if (!current) return null
   return (
-    <div className="m-mini" style={{ background: color }} onClick={() => useStore.setState({ npOpen: true })}>
+    <div className="m-mini on-patch" onClick={() => useStore.setState({ npOpen: true })}>
       <TrackArt track={current} size={40} />
       <div className="m-mini-text"><b>{current.title}</b><small>{current.artist}</small></div>
       <LikeButton track={current} size={24} always />
@@ -79,10 +95,17 @@ export function MobileNav() {
     <nav className="m-nav">
       {tab('home', 'Home', 'homeO', 'home', { name: 'home' })}
       {tab('search', 'Search', 'search', 'searchF', { name: 'search', q: '' })}
-      {tab('library', 'Your Library', 'library', 'libraryF', { name: 'library' })}
-      <button onClick={e => openMenu(e, createMenu())}><Icon name="plus" size={24} /><span>Create</span></button>
+      {tab('library', 'Library', 'library', 'libraryF', { name: 'library' })}
+      <button onClick={e => openMenu(e, createMenu())}><Icon name="plus" size={24} /><span>New</span></button>
     </nav>
   )
+}
+
+// Phones: a back button on every page that isn't a tab's root (phone browsers have no back key).
+export function MobileBack() {
+  const { nav, navI, back } = useStore()
+  if (navI === 0 || ['home', 'search', 'library'].includes(nav[navI].name)) return null
+  return <button className="m-back icon-btn" aria-label="Go back" onClick={back}><Icon name="back" size={22} /></button>
 }
 
 // Desktop: compact always-on-top window (Electron).
@@ -108,10 +131,7 @@ export function MiniWindow() {
 // Desktop: full screen player.
 export function FullScreen() {
   const current = useStore(s => s.current)
-  const art = useStore(s => current && (current.art || s.localArt[current.id]))
-  const ctx = useStore(s => s.ctx)
   const lyrics = useLyrics(current)
-  const color = useColor(art, current?.title, 0.22, 0.5)
   const exit = () => { useStore.setState({ fullscreen: false }); document.fullscreenElement && document.exitFullscreen() }
   useEffect(() => {
     const f = () => !document.fullscreenElement && useStore.setState({ fullscreen: false })
@@ -119,18 +139,25 @@ export function FullScreen() {
     return () => document.removeEventListener('fullscreenchange', f)
   }, [])
   return (
-    <div className="fs" style={{ '--art': art ? `url(${art})` : 'none', '--fs-c': color }}>
-      <div className="fs-bg" />
-      <header className="fs-head"><small>PLAYING FROM {ctx ? 'PLAYLIST' : 'CALIFY'}</small><b>{ctx?.name}</b></header>
-      {lyrics.status === 'ok' && lyrics.data.synced && <div className="fs-lyrics scroll-y"><LyricsLines lyrics={lyrics.data} className="big" /></div>}
-      <div className="fs-now">
-        {current && <div className="cat-perch"><TrackArt track={current} /><CaliCat size={110} /></div>}
-        {current && <div className="fs-meta"><h1>{current.title}</h1><p>{current.artist}</p></div>}
-        <LikeButton track={current} size={32} always />
+    <div className="fs coat-ground">
+      <Coat seed={current?.id} />
+      <div className="fs-art cat-perch">{current && <TrackArt track={current} />}<CaliCat size={100} /></div>
+      <div className="fs-meta">
+        {current ? <><h1 className={current.title.length > 24 ? 'long' : ''}>{current.title}</h1><p>{current.artist}</p></> : <h1>Nothing playing</h1>}
+        <Listeners />
+        {lyrics.status === 'ok' && lyrics.data.synced && <div className="fs-lyrics scroll-y"><LyricsLines lyrics={lyrics.data} /></div>}
+        {current && <LikeButton track={current} size={28} always />}
       </div>
-      <div className="fs-bar">
+      <div className="fs-bar on-patch">
         <Progress />
-        <div className="fs-ctrl"><span /><Controls big /><div className="fs-right"><Volume /><button className="icon-btn" aria-label="Exit full screen" onClick={exit}><Icon name="exitFull" size={20} /></button></div></div>
+        <div className="fs-ctrl">
+          <Controls big />
+          <div className="fs-right">
+            <button className="icon-btn" aria-label="Listen together" title="Listen together" onClick={() => { exit(); useStore.setState({ panel: 'together' }) }}><Icon name="friends" size={20} /></button>
+            <Volume />
+            <button className="icon-btn" aria-label="Exit full screen" title="Exit full screen" onClick={exit}><Icon name="exitFull" size={20} /></button>
+          </div>
+        </div>
       </div>
     </div>
   )

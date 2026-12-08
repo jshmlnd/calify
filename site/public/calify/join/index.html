@@ -24,6 +24,7 @@
   <p id="msg">Opening Calify…</p>
   <div class="links" id="links" hidden>
     <a class="main" id="open" href="#">Open Calify</a>
+    <a id="web" href="https://play.calify.zjkm.tech">Open in browser</a>
     <a id="win" href="https://github.com/jshmlnd/calify/releases/latest">Get Calify for Windows</a>
     <a id="android" href="https://github.com/jshmlnd/calify/releases/latest">Get Calify for Android</a>
   </div>
@@ -38,11 +39,13 @@
     msg.innerHTML = 'Joining session <b></b>.'
     msg.querySelector('b').textContent = code
     open.href = url
+    document.getElementById('web').href = 'https://play.calify.zjkm.tech/?join=' + code
     location.href = url
     setTimeout(() => { msg.append(' No Calify yet? Get it below.'); links.hidden = false }, 1500)
   } else {
     msg.textContent = "This link doesn't have a valid session code. Ask the host for a new one."
     open.remove()
+    document.getElementById('web').remove()
     links.hidden = false
   }
   // Point the download buttons at the latest release's installer and APK (the release page if that fails).
