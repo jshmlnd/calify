@@ -7,7 +7,8 @@ import { MenuHost, Toast, useMobile } from './ui'
 import { onKey, checkUpdates, installAndroid } from './commands'
 import { loadLocal } from './local'
 import { APP_VERSION } from './changelog'
-import { initAuth, finishSignIn } from './supabase'
+import { supabase, initAuth, finishSignIn } from './supabase'
+import { isWeb, stashJoin, takeJoin } from './web'
 import { TopBar } from './parts/TopBar'
 import { Library } from './parts/Library'
 import { PlayerBar } from './parts/PlayerBar'
@@ -21,6 +22,25 @@ import { Collection } from './views/Collection'
 import { Profile, PublicPlaylist } from './views/Profile'
 import { People } from './views/People'
 import { DialogHost, LibraryPage, LyricsView, Settings, WhatsNew } from './views/Misc'
+
+// Links never join without asking.
+const joinFromLink = code => { const c = normalizeCode(code); if (!c || confirm(`Join the Listen together session ${c}?`)) join(code) }
+const session = () => { try { return sessionStorage } catch { return undefined } }   // blocked in strict privacy modes
+
+// Web player: pick up ?join= before initAuth rewrites the address, and tell a signed-out visitor to sign in.
+function webJoin() {
+  const returning = new URLSearchParams(location.search).has('code')
+  const rest = stashJoin(location.search, session())
+  if (rest !== location.search) history.replaceState(null, '', location.pathname + rest)
+  let code
+  try { code = session().getItem('calify.join') } catch {}
+  if (!code || returning || !supabase) return
+  supabase.auth.getSession().then(({ data }) => {
+    if (data.session) return
+    useStore.setState({ panel: 'together' })
+    useStore.getState().toastMsg(`Sign in with Google to join ${code}`)
+  })
+}
 
 function View() {
   const r = useRoute()
@@ -88,8 +108,8 @@ export default function App() {
     }
     loadLocal().then(({ tracks, art }) => useStore.setState({ local: tracks, localArt: art })).catch(() => {}).then(welcome)
     window.calify?.zoom(useStore.getState().zoom)
+    if (isWeb()) webJoin()
     initAuth()
-    const joinFromLink = code => { const c = normalizeCode(code); if (!c || confirm(`Join the Listen together session ${c}?`)) join(code) }   // links never join without asking
     const offJoin = window.calify?.onJoin?.(joinFromLink)   // calify://join/CODE handed over by the Electron main process
     const offUpdate = window.calify?.updates?.onReady(version => useStore.setState({ update: { version } }))
     const updTimer = window.calify?.updates && setTimeout(() => checkUpdates(true), 10000)
@@ -114,6 +134,12 @@ export default function App() {
     }
     return () => { removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', vis); offJoin?.(); offUpdate?.(); clearTimeout(updTimer) }
   }, [])
+
+  // Declared after the startup effect so a join link is stored before it is read.
+  useEffect(() => {
+    const code = user && isWeb() && takeJoin(session())
+    if (code) joinFromLink(code)
+  }, [user])
 
   if (mini) return <MiniWindow />
 
