@@ -229,7 +229,10 @@ export function TrackList({ tracks, ctx, playlistId, showAlbum = true, showAdded
   const mobile = useMobile()
   const [sel, setSel] = useState(null)
   const list = limit ? tracks.slice(0, limit) : tracks
-  const cols = showAlbum && !mobile ? (showAdded ? 'cols-5' : 'cols-4') : 'cols-3'
+  // an album column that only repeats the list's own name (Local Files) is noise
+  const album = showAlbum && !mobile && list.some(t => t.album && t.album !== ctx?.name)
+  const added = showAlbum && showAdded && !mobile
+  const cols = ['cols-3', 'cols-4', 'cols-5'][album + added]
   const play = i => onPlay ? onPlay(i) : (current?.id === list[i].id && ctx?.id === useStore.getState().ctx?.id ? toggle() : playContext(tracks, i, ctx))
   return (
     <div className={`tracklist ${cols}`} role="grid">
@@ -256,8 +259,8 @@ export function TrackList({ tracks, ctx, playlistId, showAlbum = true, showAdded
                 </span>
               </span>
             </span>
-            {showAlbum && !mobile && <span className="tl-album">{t.album}</span>}
-            {showAlbum && showAdded && !mobile && <span className="tl-added">{t.addedAt ? ago(t.addedAt) : ''}</span>}
+            {album && <span className="tl-album">{t.album}</span>}
+            {added && <span className="tl-added">{t.addedAt ? ago(t.addedAt) : ''}</span>}
             <span className="tl-dur">
               {!mobile && !readOnly && <LikeButton track={t} />}
               {!mobile && <span className="d">{fmt(t.duration)}</span>}

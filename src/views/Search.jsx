@@ -91,7 +91,7 @@ function MobileSearchInput({ q }) {
       <h1 className="m-title">Search</h1>
       <label className="m-search">
         <Icon name="search" size={22} />
-        <input placeholder="What do you want to listen to?" value={q} onChange={e => (q === undefined ? go({ name: 'search', q: e.target.value }) : setQ(e.target.value))} />
+        <input placeholder="Search your music" value={q} onChange={e => (q === undefined ? go({ name: 'search', q: e.target.value }) : setQ(e.target.value))} />
       </label>
     </>
   )

@@ -213,7 +213,9 @@ kbd { font: 600 11px var(--font); color: var(--sub); border: 1px solid var(--s2)
 
 /* Home */
 .home { padding: 0 24px; }
-.home-chips { position: sticky; top: 0; z-index: 3; padding: 16px 0 12px; margin: 0 -24px; padding-left: 24px; background: transparent; }
+.home-head { display: flex; align-items: center; gap: 8px; padding: 28px 0 4px; }
+.home-head .greeting { flex: 1; min-width: 0; margin: 0; }
+.home-chips { position: sticky; top: 0; z-index: 3; padding: 12px 0 16px; margin: 0 -24px 8px; padding-left: 24px; background: var(--panel); }
 .shortcuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 8px 0 32px; }
 @media (max-width: 1280px) { .shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .shortcut { position: relative; display: flex; align-items: center; gap: 12px; height: 48px; border-radius: 4px; background: rgb(var(--fg-rgb) / .1); overflow: hidden; cursor: pointer; transition: background .2s; padding-right: 8px; }
@@ -557,7 +559,8 @@ kbd { font: 600 11px var(--font); color: var(--sub); border: 1px solid var(--s2)
 .mobile .view { padding-bottom: calc(150px + var(--safe-bottom)); }
 .mobile .pad-view { padding-left: 16px; padding-right: 16px; }
 .mobile .home { padding: 0 16px calc(150px + var(--safe-bottom)); }
-.mobile .home-chips { margin: 0 -16px; padding: 12px 16px; align-items: center; background: var(--panel); }
+.mobile .home-head { padding-top: 16px; }
+.mobile .home-chips { margin: 0 -16px 8px; padding: 12px 16px; align-items: center; background: var(--panel); }
 .chip-av { flex: none; margin-right: 4px; }
 .greeting { font-size: clamp(28px, 3.4vw, 48px); font-weight: 800; letter-spacing: -.03em; line-height: 1; margin: 8px 0 24px; }
 .mobile .shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 24px; }

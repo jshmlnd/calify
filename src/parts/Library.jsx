@@ -91,7 +91,7 @@ export function Library() {
   if (libCollapsed && !mobile) return (
     <nav className="panel library rail" aria-label="Library">
       <button className="icon-btn" title="Expand library" aria-label="Expand library" onClick={() => set({ libCollapsed: false })}><Icon name="library" /></button>
-      <button className="icon-btn rail-create" title="Create" aria-label="Create" onClick={e => openMenu(e, createMenu())}><Icon name="plus" size={20} /></button>
+      <button className="icon-btn rail-create" title="New playlist or import" aria-label="New" onClick={e => openMenu(e, createMenu())}><Icon name="plus" size={20} /></button>
       <div className="rail-list">
         {items.map(it => (
           <button key={it.kind + it.id} className="rail-item" title={it.name} aria-label={it.name} onClick={() => go(routeOf(it))} onContextMenu={e => openMenu(e, itemMenu(it))}>
