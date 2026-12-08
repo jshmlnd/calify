@@ -8,23 +8,22 @@ import { useLyrics, LyricsLines } from './Lyrics'
 import { usePos, toggle } from '../player'
 import { CaliCat } from './CaliCat'
 import { createMenu } from './Library'
+import { Coat } from './Coat'
 
 // Mobile: full-screen "Now Playing" sheet.
 export function MobileNowPlaying() {
   const { current, ctx, npOpen, go, setPanel } = useStore()
-  const art = useStore(s => current && (current.art || s.localArt[current.id]))
-  const color = useColor(art, current?.title, 0.32, 0.55)
   const lyrics = useLyrics(npOpen ? current : null)
   if (!npOpen || !current) return null
   const close = () => useStore.setState({ npOpen: false })
   return (
-    <div className="m-np scroll-y" style={{ '--c': color }}>
+    <div className="m-np coat-ground scroll-y">
       <header className="m-np-head">
         <button className="icon-btn" aria-label="Close" onClick={close}><Icon name="down" /></button>
-        <div><small>PLAYING FROM PLAYLIST</small><b>{ctx?.name || 'Calify'}</b></div>
+        <div><small>Playing from</small><b>{ctx?.name || 'your library'}</b></div>
         <button className="icon-btn" aria-label="Queue" onClick={() => { close(); setPanel('queue') }}><Icon name="queue" /></button>
       </header>
-      <div className="m-np-art cat-perch"><TrackArt track={current} /><CaliCat size={92} /></div>
+      <div className="m-np-art cat-perch"><Coat seed={current.id} /><TrackArt track={current} /><CaliCat size={92} /></div>
       <div className="m-np-meta">
         <div><h2>{current.title}</h2><p>{current.artist}</p></div>
         <LikeButton track={current} size={28} always />
@@ -108,10 +107,8 @@ export function MiniWindow() {
 // Desktop: full screen player.
 export function FullScreen() {
   const current = useStore(s => s.current)
-  const art = useStore(s => current && (current.art || s.localArt[current.id]))
   const ctx = useStore(s => s.ctx)
   const lyrics = useLyrics(current)
-  const color = useColor(art, current?.title, 0.22, 0.5)
   const exit = () => { useStore.setState({ fullscreen: false }); document.fullscreenElement && document.exitFullscreen() }
   useEffect(() => {
     const f = () => !document.fullscreenElement && useStore.setState({ fullscreen: false })
@@ -119,14 +116,15 @@ export function FullScreen() {
     return () => document.removeEventListener('fullscreenchange', f)
   }, [])
   return (
-    <div className="fs" style={{ '--art': art ? `url(${art})` : 'none', '--fs-c': color }}>
-      <div className="fs-bg" />
-      <header className="fs-head"><small>PLAYING FROM {ctx ? 'PLAYLIST' : 'CALIFY'}</small><b>{ctx?.name}</b></header>
-      {lyrics.status === 'ok' && lyrics.data.synced && <div className="fs-lyrics scroll-y"><LyricsLines lyrics={lyrics.data} className="big" /></div>}
-      <div className="fs-now">
-        {current && <div className="cat-perch"><TrackArt track={current} /><CaliCat size={110} /></div>}
-        {current && <div className="fs-meta"><h1>{current.title}</h1><p>{current.artist}</p></div>}
-        <LikeButton track={current} size={32} always />
+    <div className="fs coat-ground">
+      <header className="fs-head"><small>Playing from</small><b>{ctx?.name || 'your library'}</b></header>
+      <div className="fs-stage">
+        <div className="fs-art cat-perch"><Coat seed={current?.id} />{current && <TrackArt track={current} />}<CaliCat size={110} /></div>
+        <div className="fs-meta">
+          {current ? <><h1 className={current.title.length > 24 ? 'long' : ''}>{current.title}</h1><p>{current.artist}</p></> : <h1>Nothing playing</h1>}
+          {lyrics.status === 'ok' && lyrics.data.synced && <div className="fs-lyrics scroll-y"><LyricsLines lyrics={lyrics.data} /></div>}
+          {current && <LikeButton track={current} size={28} always />}
+        </div>
       </div>
       <div className="fs-bar">
         <Progress />
