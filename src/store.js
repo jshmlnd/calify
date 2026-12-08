@@ -81,7 +81,7 @@ export const useStore = create(persist((set, get) => ({
     if (p?.public && p.public !== get().user?.id) return get().toastMsg('Sign in to delete a public playlist, or make it private first')
     set(s => ({ playlists: s.playlists.filter(p => p.id !== id), recents: s.recents.filter(r => r.id !== id) }))
     get().go({ name: 'home' })
-    get().toastMsg('Removed from Your Library')
+    get().toastMsg('Removed from your library')
   },
   addToPlaylist: (id, tracks) => {
     if (tracks.some(t => t.fromHost)) return get().toastMsg(HOST_ONLY)

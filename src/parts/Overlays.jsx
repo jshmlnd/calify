@@ -95,10 +95,17 @@ export function MobileNav() {
     <nav className="m-nav">
       {tab('home', 'Home', 'homeO', 'home', { name: 'home' })}
       {tab('search', 'Search', 'search', 'searchF', { name: 'search', q: '' })}
-      {tab('library', 'Your Library', 'library', 'libraryF', { name: 'library' })}
-      <button onClick={e => openMenu(e, createMenu())}><Icon name="plus" size={24} /><span>Create</span></button>
+      {tab('library', 'Library', 'library', 'libraryF', { name: 'library' })}
+      <button onClick={e => openMenu(e, createMenu())}><Icon name="plus" size={24} /><span>New</span></button>
     </nav>
   )
+}
+
+// Phones: a back button on every page that isn't a tab's root (phone browsers have no back key).
+export function MobileBack() {
+  const { nav, navI, back } = useStore()
+  if (navI === 0 || ['home', 'search', 'library'].includes(nav[navI].name)) return null
+  return <button className="m-back icon-btn" aria-label="Go back" onClick={back}><Icon name="back" size={22} /></button>
 }
 
 // Desktop: compact always-on-top window (Electron).

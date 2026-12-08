@@ -15,7 +15,7 @@ import { PlayerBar } from './parts/PlayerBar'
 import { RightPanel } from './parts/RightPanel'
 import { InvitePrompt, join } from './parts/Together'
 import { normalizeCode } from './together/codes'
-import { FullScreen, MiniWindow, MobileMini, MobileNav, MobileNowPlaying } from './parts/Overlays'
+import { FullScreen, MiniWindow, MobileBack, MobileMini, MobileNav, MobileNowPlaying } from './parts/Overlays'
 import { Home, Section } from './views/Home'
 import { Search } from './views/Search'
 import { Collection } from './views/Collection'
@@ -80,7 +80,7 @@ function Resizer() {
     if (w < 200) useStore.setState({ libCollapsed: true })
     else useStore.setState({ libCollapsed: false, libWidth: Math.min(600, Math.max(280, w)) })
   }
-  return <div className="resizer" role="separator" aria-label="Resize Your Library" onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={move} />
+  return <div className="resizer" role="separator" aria-label="Resize library" onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={move} />
 }
 
 export default function App() {
@@ -146,6 +146,7 @@ export default function App() {
   if (mobile) return (
     <div className="app mobile">
       <main className="m-main" key={navI}><View /></main>
+      <MobileBack />
       <MobileMini />
       <MobileNav />
       <MobileNowPlaying />

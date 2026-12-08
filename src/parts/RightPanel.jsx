@@ -83,7 +83,7 @@ export function Queue() {
     <div className="rp-scroll scroll-y">
       <header className="rp-head sticky tabs">
         <button className={tab === 'queue' ? 'on' : ''} onClick={() => setTab('queue')}>Queue</button>
-        <button className={tab === 'recent' ? 'on' : ''} onClick={() => setTab('recent')}>Recently played</button>
+        <button className={tab === 'recent' ? 'on' : ''} onClick={() => setTab('recent')}>History</button>
         <span className="grow" /><Close />
       </header>
       {tab === 'queue' ? (

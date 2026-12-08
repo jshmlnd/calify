@@ -80,7 +80,7 @@ export function Search({ q = '' }) {
 }
 
 function TrackListSearch({ tracks, onPlay, full }) {
-  return <TrackList tracks={tracks} header={!!full} showAlbum={!!full} onPlay={onPlay} />
+  return <TrackList tracks={tracks} showAlbum={!!full} onPlay={onPlay} />
 }
 
 function MobileSearchInput({ q }) {

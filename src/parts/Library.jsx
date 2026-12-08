@@ -37,7 +37,7 @@ export function itemMenu(it) {
   ].filter(Boolean)
 }
 
-const SORTS = { recents: 'Recents', added: 'Recently Added', alpha: 'Alphabetical' }
+const SORTS = { recents: 'Recent', added: 'Recently Added', alpha: 'Alphabetical' }
 
 export function LibraryList({ big }) {
   const { libSort, libFilterOpen, go, openMenu, pinned } = useStore()
@@ -51,10 +51,10 @@ export function LibraryList({ big }) {
     <>
       <div className="lib-tools">
         <div className={`lib-search ${libFilterOpen || q ? 'open' : ''}`}>
-          <button className="icon-btn" aria-label="Search in Your Library" onClick={() => { set({ libFilterOpen: true }); setTimeout(() => document.getElementById('lib-filter')?.focus()) }}>
+          <button className="icon-btn" aria-label="Search your library" onClick={() => { set({ libFilterOpen: true }); setTimeout(() => document.getElementById('lib-filter')?.focus()) }}>
             <Icon name="search" size={16} />
           </button>
-          <input id="lib-filter" placeholder="Search in Your Library" value={q} onChange={e => setQ(e.target.value)}
+          <input id="lib-filter" placeholder="Search your library" value={q} onChange={e => setQ(e.target.value)}
             onBlur={() => !q && set({ libFilterOpen: false })} />
         </div>
         <button className="lib-sort" onClick={e => openMenu(e, Object.entries(SORTS).map(([k, label]) => ({ label, checked: libSort === k, onClick: () => set({ libSort: k }) })))}>
@@ -89,8 +89,8 @@ export function Library() {
   const mobile = useMobile()
   const set = useStore.setState
   if (libCollapsed && !mobile) return (
-    <nav className="panel library rail" aria-label="Your Library">
-      <button className="icon-btn" title="Expand Your Library" aria-label="Expand Your Library" onClick={() => set({ libCollapsed: false })}><Icon name="library" /></button>
+    <nav className="panel library rail" aria-label="Library">
+      <button className="icon-btn" title="Expand library" aria-label="Expand library" onClick={() => set({ libCollapsed: false })}><Icon name="library" /></button>
       <button className="icon-btn rail-create" title="Create" aria-label="Create" onClick={e => openMenu(e, createMenu())}><Icon name="plus" size={20} /></button>
       <div className="rail-list">
         {items.map(it => (
@@ -102,14 +102,14 @@ export function Library() {
     </nav>
   )
   return (
-    <nav className="panel library" aria-label="Your Library">
+    <nav className="panel library" aria-label="Library">
       <header className="lib-head">
-        <button className="lib-title" title="Collapse Your Library" onClick={() => set({ libCollapsed: true })}>
-          <Icon name="collapse" size={20} className="lib-collapse-ico" />Your Library
+        <button className="lib-title" title="Collapse library" onClick={() => set({ libCollapsed: true })}>
+          <Icon name="collapse" size={20} className="lib-collapse-ico" />Library
         </button>
         <span className="grow" />
-        <button className="pill-btn" title="Create a playlist or import files" onClick={e => openMenu(e, createMenu())}><Icon name="plus" size={16} />Create</button>
-        <button className="icon-btn" title="Open Your Library" aria-label="Open Your Library" onClick={() => go({ name: 'library' })}><Icon name="expand" size={16} /></button>
+        <button className="pill-btn" title="Create a playlist or import files" onClick={e => openMenu(e, createMenu())}><Icon name="plus" size={16} />New</button>
+        <button className="icon-btn" title="Open library" aria-label="Open library" onClick={() => go({ name: 'library' })}><Icon name="expand" size={16} /></button>
       </header>
       <LibraryList />
     </nav>

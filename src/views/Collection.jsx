@@ -14,7 +14,7 @@ function useCollection(kind, id) {
   switch (kind) {
     case 'liked': return { kind, id, name: 'Liked Songs', type: 'Playlist', tracks: s.liked, ...owner }
     case 'local': return { kind, id, name: 'Local Files', type: 'Playlist', tracks: s.local, ...owner, description: 'Music files on this device' }
-    case 'history': return { kind, id, name: 'Recently played', type: 'Playlist', tracks: s.history, ...owner }
+    case 'history': return { kind, id, name: 'History', type: 'Playlist', tracks: s.history, ...owner }
     case 'playlist': {
       const p = s.playlists.find(x => x.id === id)
       return p ? { kind, id, name: p.name, description: p.description, type: uid && p.public === uid ? 'Public playlist' : 'Playlist', public: !!uid && p.public === uid, tracks: p.tracks, editable: true, ...owner } : { missing: true }
@@ -61,16 +61,16 @@ export function Collection({ kind, id }) {
           <p className="coll-meta">
             {c.type} • {c.owner && <b>{c.owner}</b>}{c.owner && ' • '}{c.tracks.length} song{c.tracks.length === 1 ? '' : 's'}{total > 0 && `, ${fmtLong(total)}`}
           </p>
+          <div className="action-bar">
+            {c.tracks.length > 0 && <BigPlay item={item} />}
+            {c.tracks.length > 0 && (
+              <button className={`icon-btn tog ${shuffle ? 'on' : ''}`} aria-label="Shuffle" title="Shuffle" onClick={() => setShuffle(!shuffle)}><Icon name="shuffle" size={28} /></button>
+            )}
+            <button className="icon-btn" aria-label="More options" onClick={menu}><Icon name="dots" size={32} /></button>
+          </div>
         </div>
       </header>
       <div className="coll-body">
-        <div className="action-bar">
-          {c.tracks.length > 0 && <BigPlay item={item} />}
-          {c.tracks.length > 0 && (
-            <button className={`icon-btn tog ${shuffle ? 'on' : ''}`} aria-label="Shuffle" title="Shuffle" onClick={() => setShuffle(!shuffle)}><Icon name="shuffle" size={28} /></button>
-          )}
-          <button className="icon-btn" aria-label="More options" onClick={menu}><Icon name="dots" size={32} /></button>
-        </div>
         {c.tracks.length > 0 && (
           <TrackList tracks={c.tracks} ctx={item} playlistId={c.editable ? id : undefined} showAdded={['liked', 'playlist', 'local'].includes(kind)} />
         )}

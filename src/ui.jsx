@@ -214,7 +214,7 @@ export function Shelf({ title, items, onShowAll, children }) {
     <section className="shelf">
       <header className="shelf-head">
         <h2>{onShowAll ? <a onClick={onShowAll}>{title}</a> : title}</h2>
-        {onShowAll && <a className="show-all" onClick={onShowAll}>Show all</a>}
+        {onShowAll && <a className="show-all" onClick={onShowAll}>See all</a>}
       </header>
       {children || <div className="card-row">{items.map(it => <Card key={it.kind + it.id} item={it} />)}</div>}
     </section>
@@ -222,7 +222,7 @@ export function Shelf({ title, items, onShowAll, children }) {
 }
 
 // ---------- Track list (playlist table, search songs, artist popular)
-export function TrackList({ tracks, ctx, playlistId, showAlbum = true, showAdded, header = true, limit, onPlay, readOnly }) {
+export function TrackList({ tracks, ctx, playlistId, showAlbum = true, showAdded, limit, onPlay, readOnly }) {
   const current = useStore(s => s.current)
   const playing = useStore(s => s.playing)
   const openMenu = useStore(s => s.openMenu)
@@ -233,12 +233,6 @@ export function TrackList({ tracks, ctx, playlistId, showAlbum = true, showAdded
   const play = i => onPlay ? onPlay(i) : (current?.id === list[i].id && ctx?.id === useStore.getState().ctx?.id ? toggle() : playContext(tracks, i, ctx))
   return (
     <div className={`tracklist ${cols}`} role="grid">
-      {header && !mobile && (
-        <div className="tl-row tl-head" role="row">
-          <span>#</span><span>Title</span>{showAlbum && <span>Album</span>}{showAlbum && showAdded && <span>Date added</span>}
-          <span className="tl-dur"><Icon name="clock" size={16} /></span>
-        </div>
-      )}
       {list.map((t, i) => {
         const isCur = !readOnly && current?.id === t.id
         return (

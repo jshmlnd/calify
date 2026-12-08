@@ -8,14 +8,14 @@ import { pickLocalFiles } from '../commands'
 
 const trackCard = t => ({ kind: 'track', id: t.id, track: t, name: t.title, sub: t.artist, art: t.art })
 
-// Every shelf on Home; reused by "Show all" pages. Built only from your library: local files and Calify playlists.
+// Every shelf on Home; reused by "See all" pages. Built only from your library: local files and Calify playlists.
 export function useShelves() {
   const { recents, history, local, liked } = useStore()
   const tracksShelf = (list, ctx) => ({ items: (list || []).map(trackCard), play: i => playContext(list, i, { ...ctx, art: list.find(t => t.art)?.art }) })
   return {
-    recents: { title: 'Jump back in', type: 'playlists', items: recents.slice(0, 20) },
-    history: { title: 'Recently played', type: 'music', ...tracksShelf(history, { kind: 'history', id: 'history', name: 'Recently played' }) },
-    local: { title: 'Your local files', type: 'music', ...tracksShelf(local, { kind: 'local', id: 'local', name: 'Local Files' }) },
+    recents: { title: 'Lately', type: 'playlists', items: recents.slice(0, 20) },
+    history: { title: 'History', type: 'music', ...tracksShelf(history, { kind: 'history', id: 'history', name: 'History' }) },
+    local: { title: 'On this device', type: 'music', ...tracksShelf(local, { kind: 'local', id: 'local', name: 'Local Files' }) },
     liked: { title: 'From your Liked Songs', type: 'music', ...tracksShelf(liked, { kind: 'liked', id: 'liked', name: 'Liked Songs' }) },
   }
 }
@@ -41,12 +41,13 @@ function Shortcut({ item }) {
   )
 }
 
-const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening' }
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Morning' : h < 18 ? 'Afternoon' : 'Evening' }
 
 export function Home() {
   const [filter, setFilter] = useState('all')
   const go = useStore(s => s.go)
   const recents = useStore(s => s.recents)
+  const name = useStore(s => s.name)
   const mobile = useMobile()
   const sh = useShelves()
   const shortcuts = [{ kind: 'liked', id: 'liked', name: 'Liked Songs' }, ...recents.filter(r => r.kind !== 'liked')]
@@ -63,8 +64,8 @@ export function Home() {
           <button key={k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>{l}</button>
         ))}
       </div>
-      {mobile && <h1 className="greeting">{greeting()}</h1>}
-      {filter === 'all' && <div className="shortcuts">{shortcuts.map(it => <Shortcut key={it.kind + it.id} item={it} />)}</div>}
+      <h1 className="greeting">{greeting()}{name && name !== 'You' ? `, ${name.split(' ')[0]}` : ''}</h1>
+      {filter === 'all' && mobile && <div className="shortcuts">{shortcuts.map(it => <Shortcut key={it.kind + it.id} item={it} />)}</div>}
       {empty && <Welcome />}
       {order.filter(show).map(key => (
         <Shelf key={key} title={sh[key].title} items={sh[key].items} onShowAll={() => go({ name: 'section', key })}>

@@ -38,7 +38,7 @@ export function LibraryPage() {
     <div className="view scroll-y pad-view library-page">
       <header className="lp-head">
         {mobile && <button className="chip-av" onClick={() => useStore.getState().go({ name: 'settings' })} aria-label="Settings"><Avatar /></button>}
-        <h1>Your Library</h1><span className="grow" />
+        <h1>Library</h1><span className="grow" />
         <button className="icon-btn" aria-label="Create" onClick={e => openMenu(e, createMenu())}><Icon name="plus" /></button>
       </header>
       <LibraryList big={!mobile} />
