@@ -677,6 +677,9 @@ input, textarea { caret-color: var(--accent); }
 }
 .progress .slider-fill::after { content: ''; position: absolute; right: -3px; top: -1.5px; width: 9px; height: 8px; border-radius: 50%; background: var(--cream); }
 .progress .slider-knob { background: var(--cream); }
+/* Now Playing's fields are flat: a solid bar in the ink of whatever it sits on. */
+:is(.fs, .m-np) .progress .slider-fill, :is(.fs, .m-np) .progress .slider:is(:hover, .dragging) .slider-fill, :is(.fs, .m-np) .progress .slider-knob { background: var(--text); }
+:is(.fs, .m-np) .progress .slider-fill::after { content: none; }
 .m-mini-bar i { background: var(--accent); }
 
 /* the cat */
