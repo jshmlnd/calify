@@ -11,6 +11,7 @@ import { MediaSession } from '@capgo/capacitor-media-session'
 import { audio, addToQueue, usePos, setSession } from '../player'
 import { resizeImage } from '../image'
 import { newCode, normalizeCode } from './codes'
+import { canHost } from '../web'
 import { JOIN_TIMEOUT_MS, hostGone, canQueue, cleanChat, queueFull, needsRejoin } from './rules'
 import { membersFrom, forMe, joinDecision, joinError, chatMsg, addChat, libraryMeta, chunks, libraryPart, hostPos, nextMeta, artOf } from './state'
 import * as rtc from './rtc'
@@ -214,6 +215,7 @@ const once = fn => (...a) => busy || (busy = fn(...a).finally(() => { busy = nul
 
 // ---- host
 export const startSession = once(async () => {
+  if (!canHost()) throw new Error('This browser can’t send audio to listeners. Host from Chrome, Edge or the Calify app.')
   if (T()) { if (T().role === 'host') return T().code; throw new Error('Leave this session first') }
   me = self()
   let row

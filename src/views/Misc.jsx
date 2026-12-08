@@ -10,6 +10,7 @@ import { Avatar, signInCmd, signOutCmd } from '../parts/TopBar'
 import { supabase } from '../supabase'
 import { pickLocalFiles, cmd, canUpdate, checkUpdates } from '../commands'
 import { removeLocal } from '../local'
+import { isWeb } from '../web'
 import { del } from 'idb-keyval'
 import { CaliCat } from '../parts/CaliCat'
 import { APP_VERSION, CHANGELOG } from '../changelog'
@@ -163,7 +164,7 @@ export function DialogHost() {
       <div className="dialog" role="dialog" aria-modal="true">
         <header><h2>{dialog === 'keys' ? 'Keyboard shortcuts' : dialog === 'bug' ? 'Report a bug' : 'About Calify'}</h2><button className="icon-btn" aria-label="Close" onClick={close}><Icon name="close" /></button></header>
         {dialog === 'bug' ? <BugDialog close={close} /> : dialog === 'keys' ? (
-          <dl className="keys">{KEYS.map(([a, b]) => <div key={a}><dt>{a}</dt><dd><kbd>{b}</kbd></dd></div>)}</dl>
+          <dl className="keys">{KEYS.filter(([, b]) => !isWeb() || !/Ctrl \+ [NR=]$|Ctrl \+ = /.test(b)).map(([a, b]) => <div key={a}><dt>{a}</dt><dd><kbd>{b}</kbd></dd></div>)}</dl>
         ) : (
           <div className="about">
             <p><b>Calify {APP_VERSION}</b></p>
