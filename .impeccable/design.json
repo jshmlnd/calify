@@ -1,0 +1,365 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T14:59:47.290Z",
+  "title": "Design System: Calify",
+  "extensions": {
+    "colorMeta": {
+      "ginger": {
+        "role": "primary",
+        "displayName": "Ginger",
+        "canonical": "var(--accent)",
+        "tonalRamp": [
+          "#3a1c06",
+          "#5e2f0e",
+          "#8a4516",
+          "#b85e22",
+          "#f08a3c",
+          "#f5a66d",
+          "#f9c79f",
+          "#fde6d2"
+        ]
+      },
+      "ground-ink": {
+        "role": "neutral",
+        "displayName": "Calico Ink",
+        "canonical": "var(--coat-ground)",
+        "tonalRamp": [
+          "#120d0a",
+          "#1a1410",
+          "#2a211b",
+          "#362a22",
+          "#5e4e42",
+          "#8f7d6b",
+          "#c9b8a3",
+          "#f6ead8"
+        ]
+      },
+      "patch-cream": {
+        "role": "neutral",
+        "displayName": "Calico Cream",
+        "canonical": "var(--coat-patch)",
+        "tonalRamp": [
+          "#3d3326",
+          "#6b5d4c",
+          "#9a8a75",
+          "#c9b8a3",
+          "#e6d8c2",
+          "#f6ead8",
+          "#fbf3e6",
+          "#fffaf2"
+        ]
+      },
+      "text-cream": {
+        "role": "neutral",
+        "displayName": "Bib Cream",
+        "canonical": "var(--text)",
+        "tonalRamp": [
+          "#3d3326",
+          "#6b5d4c",
+          "#9a8a75",
+          "#c9b8a3",
+          "#e6d8c2",
+          "#f6ead8",
+          "#fbf3e6",
+          "#fffaf2"
+        ]
+      },
+      "sub-fawn": {
+        "role": "neutral",
+        "displayName": "Fawn",
+        "canonical": "var(--sub)",
+        "tonalRamp": [
+          "#2a211b",
+          "#3a2e25",
+          "#5e4e42",
+          "#7d6b5d",
+          "#8f7d6b",
+          "#c9b8a3",
+          "#e6d8c2",
+          "#f6ead8"
+        ]
+      },
+      "midnight-ground": {
+        "role": "neutral",
+        "displayName": "Midnight Ground",
+        "canonical": "#0a0f1a",
+        "tonalRamp": [
+          "#070b14",
+          "#0a0f1a",
+          "#111827",
+          "#1c2638",
+          "#263247",
+          "#55648a",
+          "#a9b6cf",
+          "#e8eefb"
+        ]
+      },
+      "midnight-patch": {
+        "role": "neutral",
+        "displayName": "Midnight Patch",
+        "canonical": "#e8eefb",
+        "tonalRamp": [
+          "#070b14",
+          "#111827",
+          "#263247",
+          "#3a4966",
+          "#55648a",
+          "#7886a3",
+          "#a9b6cf",
+          "#e8eefb"
+        ]
+      },
+      "daylight-ground": {
+        "role": "neutral",
+        "displayName": "Daylight Ground",
+        "canonical": "#f6f3ee",
+        "tonalRamp": [
+          "#241a12",
+          "#5c4d3f",
+          "#64544a",
+          "#a8967f",
+          "#cdbfab",
+          "#e0d5c3",
+          "#efe7da",
+          "#f6f3ee"
+        ]
+      },
+      "daylight-patch": {
+        "role": "neutral",
+        "displayName": "Daylight Patch",
+        "canonical": "#161311",
+        "tonalRamp": [
+          "#0b0908",
+          "#161311",
+          "#2a2421",
+          "#433b36",
+          "#6b625b",
+          "#9a918a",
+          "#cbc4bd",
+          "#f2eee9"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Song title on desktop Now Playing; long titles step down to clamp(34px, 4.4vw, 64px). The face (800, width 92, tight) also sets page titles and the Calify wordmark (24px)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Song title on mobile Now Playing, one line."
+      },
+      "lyric": {
+        "displayName": "Lyric",
+        "purpose": "Synced lyric lines; current line full text colour, others 38% foreground."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Artist line in Fawn (16px on mobile)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Everything else, including shelf headings, rows and controls; 14px base, tabular numerals for times."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Listener line."
+      }
+    },
+    "shadows": [
+      {
+        "name": "art-lift",
+        "value": "0 28px 60px -16px rgba(0, 0, 0, .5)",
+        "purpose": "Under the Now Playing art and list-header covers."
+      },
+      {
+        "name": "cat-perch",
+        "value": "drop-shadow(0 6px 10px rgba(0, 0, 0, .45))",
+        "purpose": "Filter under CaliCat on the art."
+      },
+      {
+        "name": "floating-layer",
+        "value": "0 16px 24px rgba(0, 0, 0, .5)",
+        "purpose": "Layers above the page only: search dropdown, menus, dialogs, toasts."
+      },
+      {
+        "name": "face-ring",
+        "value": "0 0 0 2px var(--coat-ground)",
+        "purpose": "Ring in the colour of the field beneath overlapped listener avatars (patch colour on mobile)."
+      },
+      {
+        "name": "column-hairline",
+        "value": "-1px 0 0 rgb(var(--fg-rgb) / .08)",
+        "purpose": "Separates unboxed columns on the one ground; not depth."
+      }
+    ],
+    "motion": [
+      {
+        "name": "coat-morph",
+        "value": "d .7s cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Coat paths morph to the next song's coat on song change; instant under reduced motion."
+      },
+      {
+        "name": "coat-fill",
+        "value": "fill .4s",
+        "purpose": "Field colour cross-fade on theme or accent change."
+      },
+      {
+        "name": "sheet-up",
+        "value": "up .25s ease-out",
+        "purpose": "Mobile Now Playing sheet entrance."
+      },
+      {
+        "name": "press",
+        "value": "transform .1s",
+        "purpose": "Round controls scale 1.04 to 1.06 on hover."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "coat-wide",
+        "value": "160x100 units (desktop Now Playing)"
+      },
+      {
+        "name": "coat-tall",
+        "value": "100x216 units (phone Now Playing)"
+      },
+      {
+        "name": "coat-band",
+        "value": "100x100 field box, cover at [40, 30, 90, 80] (page headers)"
+      },
+      {
+        "name": "compact-header",
+        "value": "700px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Coat",
+      "kind": "custom",
+      "refersTo": "coat",
+      "description": "The song's three soft fields over the ground; morphs only on song change.",
+      "html": "<div class=\"ds-coat\"><svg viewBox=\"0 0 160 100\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path class=\"ds-coat-ginger\" d=\"M74 33C74 58 54 78 28 78C2 78 -18 58 -18 33C-18 8 2 -13 28 -13C54 -13 74 8 74 33Z\"/><path class=\"ds-coat-patch\" d=\"M178 101C178 120 155 130 128 130C100 130 78 120 78 101C78 82 100 72 128 72C155 72 178 82 178 101Z\"/><path class=\"ds-coat-patch\" d=\"M117 -3C117 3 112 6 107 6C101 6 97 3 97 -3C97 -9 101 -12 107 -12C112 -12 117 -9 117 -3Z\"/></svg></div>",
+      "css": ".ds-coat { position: relative; width: 320px; height: 200px; background: var(--coat-ground, #120d0a); overflow: hidden; border-radius: 8px; } .ds-coat svg { position: absolute; inset: 0; width: 100%; height: 100%; } .ds-coat path { transition: d .7s cubic-bezier(.16, 1, .3, 1), fill .4s; } .ds-coat-ginger { fill: var(--accent, #f08a3c); } .ds-coat-patch { fill: var(--coat-patch, #f6ead8); } @media (prefers-reduced-motion: reduce) { .ds-coat path { transition: none; } }"
+    },
+    {
+      "name": "Page Header Fields",
+      "kind": "custom",
+      "refersTo": "coat-band",
+      "description": "A list header: ginger field pinned to the cover, patch spot in the top-right, title on clean ground.",
+      "html": "<header class=\"ds-head\"><svg class=\"ds-head-ginger\" viewBox=\"0 0 100 100\" aria-hidden=\"true\"><path d=\"M84 37C84 58 64 73 40 73C16 73 -4 58 -4 37C-4 16 16 0 40 0C64 0 84 16 84 37Z\"/></svg><svg class=\"ds-head-spot\" viewBox=\"0 0 100 100\" aria-hidden=\"true\"><path d=\"M90 50C90 71 72 88 50 88C28 88 10 71 10 50C10 29 28 12 50 12C72 12 90 29 90 50Z\"/></svg><div class=\"ds-head-cover\"></div><h1>Late Night</h1></header>",
+      "css": ".ds-head { position: relative; overflow: hidden; display: flex; align-items: flex-end; gap: 24px; padding: 32px 24px 24px; background: var(--coat-ground, #120d0a); color: var(--text, #fbf3e6); width: 520px; } .ds-head > :not(svg) { position: relative; z-index: 1; } .ds-head svg { position: absolute; pointer-events: none; overflow: visible; } .ds-head-ginger { left: -56px; top: -18px; width: 280px; height: 280px; } .ds-head-ginger path { fill: var(--accent, #f08a3c); } .ds-head-spot { right: -48px; top: -56px; width: 168px; height: 168px; } .ds-head-spot path { fill: var(--coat-patch, #f6ead8); } .ds-head-cover { width: 140px; height: 140px; flex: none; border-radius: 6px; background: var(--coat-patch, #f6ead8); box-shadow: 0 28px 60px -16px rgba(0, 0, 0, .5); } .ds-head h1 { margin: 0; font-family: 'Bricolage Grotesque Variable', 'Figtree Variable', system-ui, sans-serif; font-variation-settings: 'wdth' 92; font-weight: 800; font-size: 48px; letter-spacing: -.035em; line-height: 1; }"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "refersTo": "top-bar",
+      "description": "Calify wordmark home, back and forward, then a left-aligned search field.",
+      "html": "<nav class=\"ds-top\"><button class=\"ds-wordmark\">Calify</button><button class=\"ds-nav\" aria-label=\"Back\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M15 18l-6-6 6-6\"/></svg></button><button class=\"ds-nav\" aria-label=\"Forward\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M9 18l6-6-6-6\"/></svg></button><label class=\"ds-search\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-4-4\"/></svg><input placeholder=\"Search your music\"></label></nav>",
+      "css": ".ds-top { display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 12px; background: var(--coat-ground, #120d0a); color: var(--text, #fbf3e6); } .ds-wordmark { font: 800 24px/1 'Bricolage Grotesque Variable', 'Figtree Variable', system-ui, sans-serif; font-variation-settings: 'wdth' 92; letter-spacing: -.035em; color: inherit; background: none; border: 0; padding: 4px 14px 6px 6px; cursor: pointer; } .ds-wordmark:hover { color: var(--accent, #f08a3c); } .ds-nav { width: 32px; height: 32px; border-radius: 50%; border: 0; background: none; display: grid; place-items: center; color: var(--sub, #c9b8a3); cursor: pointer; } .ds-nav:hover { color: var(--text, #fbf3e6); } .ds-search { margin-left: 12px; display: flex; align-items: center; gap: 8px; width: 320px; height: 44px; padding: 0 12px; border-radius: 10px; background: var(--elev, #2a211b); color: var(--sub, #c9b8a3); transition: box-shadow .15s, background .15s; } .ds-search:hover { background: var(--elev-2, #362a22); } .ds-search:focus-within { box-shadow: inset 0 0 0 2px var(--text, #fbf3e6); } .ds-search input { flex: 1; border: 0; outline: 0; background: none; color: var(--text, #fbf3e6); font: 500 14px 'Figtree Variable', system-ui, sans-serif; } :is(.ds-wordmark, .ds-nav):focus-visible { outline: 2px solid var(--accent, #f08a3c); outline-offset: 2px; }"
+    },
+    {
+      "name": "Player Bar (on patch)",
+      "kind": "custom",
+      "refersTo": "player-bar",
+      "description": "Desktop playback deck as a full-bleed patch strip; everything in the ground's ink.",
+      "html": "<footer class=\"ds-bar\"><div class=\"ds-bar-art\"></div><div class=\"ds-bar-meta\"><b>gym-mei</b><small>Unknown artist</small></div><button class=\"ds-bar-play\" aria-label=\"Play\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M8 5v14l11-7z\"/></svg></button><div class=\"ds-bar-track\"><i></i></div></footer>",
+      "css": ".ds-bar { display: flex; align-items: center; gap: 14px; height: 72px; padding: 0 16px 0 8px; width: 560px; background: var(--coat-patch, #f6ead8); color: var(--coat-ground, #120d0a); font-family: 'Figtree Variable', system-ui, sans-serif; } .ds-bar-art { width: 56px; height: 56px; border-radius: 4px; background: var(--coat-ground, #120d0a); } .ds-bar-meta { display: flex; flex-direction: column; gap: 2px; } .ds-bar-meta b { font-size: 14px; font-weight: 500; } .ds-bar-meta small { font-size: 12px; color: color-mix(in srgb, var(--coat-ground, #120d0a) 72%, var(--coat-patch, #f6ead8)); } .ds-bar-play { width: 32px; height: 32px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--coat-ground, #120d0a); color: var(--coat-patch, #f6ead8); cursor: pointer; transition: transform .1s; } .ds-bar-play:hover { transform: scale(1.06); } .ds-bar-play:focus-visible { outline: 2px solid var(--accent, #f08a3c); outline-offset: 2px; } .ds-bar-track { flex: 1; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--coat-ground, #120d0a) 22%, var(--coat-patch, #f6ead8)); } .ds-bar-track i { display: block; width: 40%; height: 100%; border-radius: 3px; background: var(--coat-ground, #120d0a); }"
+    },
+    {
+      "name": "Play Button (on patch)",
+      "kind": "button",
+      "refersTo": "play-button",
+      "description": "Largest round control; ground-coloured disc on the patch.",
+      "html": "<div class=\"ds-patch\"><button class=\"ds-play\" aria-label=\"Play\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M8 5v14l11-7z\"/></svg></button></div>",
+      "css": ".ds-patch { background: var(--coat-patch, #f6ead8); padding: 16px; display: inline-flex; border-radius: 8px; } .ds-play { width: 68px; height: 68px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--coat-ground, #120d0a); color: var(--coat-patch, #f6ead8); cursor: pointer; transition: transform .1s; } .ds-play:hover { transform: scale(1.04); } .ds-play:active { transform: scale(.96); } .ds-play:focus-visible { outline: 2px solid var(--accent, #f08a3c); outline-offset: 2px; }"
+    },
+    {
+      "name": "Icon Button (on patch)",
+      "kind": "button",
+      "refersTo": "icon-button",
+      "description": "Transparent round transport control in the patch's ink; toggled-on keeps the same ink.",
+      "html": "<div class=\"ds-patch-i\"><button class=\"ds-icon\" aria-label=\"Next\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z\"/></svg></button></div>",
+      "css": ".ds-patch-i { background: var(--coat-patch, #f6ead8); padding: 16px; display: inline-flex; border-radius: 8px; } .ds-icon { width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; display: grid; place-items: center; color: var(--coat-ground, #120d0a); cursor: pointer; transition: transform .1s; } .ds-icon:hover { transform: scale(1.04); } .ds-icon:focus-visible { outline: 2px solid var(--accent, #f08a3c); outline-offset: 2px; }"
+    },
+    {
+      "name": "Track Art (empty)",
+      "kind": "card",
+      "refersTo": "art-empty",
+      "description": "One empty-art look everywhere: patch tile, ground glyph; inverts on the patch.",
+      "html": "<div class=\"ds-art-wrap\"><div class=\"ds-art\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M9 18V5l12-2v13\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/></svg></div></div>",
+      "css": ".ds-art-wrap { background: var(--accent, #f08a3c); padding: 32px; display: inline-block; } .ds-art { width: 160px; height: 160px; border-radius: 6px; display: grid; place-items: center; background: var(--coat-patch, #f6ead8); color: var(--coat-ground, #120d0a); box-shadow: 0 28px 60px -16px rgba(0, 0, 0, .5); } .ds-art svg { width: 34%; height: 34%; }"
+    },
+    {
+      "name": "Listeners",
+      "kind": "chip",
+      "refersTo": "label",
+      "description": "Overlapped listener faces ringed in the field colour, then the label line.",
+      "html": "<div class=\"ds-listeners\"><span class=\"ds-faces\"><i>J</i><i>M</i><i>T</i></span>With Joshua and Mei and 1 more</div>",
+      "css": ".ds-listeners { display: flex; align-items: center; gap: 10px; padding: 16px; background: var(--coat-ground, #120d0a); color: var(--sub, #c9b8a3); font-family: 'Figtree Variable', system-ui, sans-serif; font-size: 15px; font-weight: 600; } .ds-faces { display: flex; } .ds-faces i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 800; background: var(--accent, #f08a3c); color: var(--on-accent, #120d0a); box-shadow: 0 0 0 2px var(--coat-ground, #120d0a); } .ds-faces i + i { margin-left: -8px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Calico Fields",
+    "overview": "The calico coat is the interface. A screen in this world is a ground of one colour with at most three large, soft-edged fields laid over it: a ginger field, a contrast patch, and a small spot. Every song wears its own coat, seeded from its track id, so the composition changes with the music and holds perfectly still while it plays. There is no blurred copy of the cover, no glass, no gradient wash: flat fields of colour carry all the atmosphere.\n\nContent lives on the fields it sits on. The art sits on the ginger field with one soft shadow, the title is set huge and tight in the display face on the ground, and the playback deck lives entirely on the contrast patch, where every control takes the ground's colour. The mascot, CaliCat, perches on the art and keeps its pose.\n\nConformance today: the whole player app is built in this world: Now Playing (Experience) and the shell, home, library, search, collections, side panel, mini player and mobile nav (Operate, where the world shows as restraint and precise details). The website (site/) is not yet moved over and is not evidence for the system.",
+    "keyCharacteristics": [
+      "One ground, never more than three soft fields over it; flat fill, no gradients, glass or blur.",
+      "The coat is seeded per song and morphs only on song change.",
+      "Controls are plain round shapes coloured by the field beneath them.",
+      "Heavy, tight, slightly condensed display type against a quiet medium sans.",
+      "Stillness while playing: no continuous motion anywhere, the cat included.",
+      "The playback deck always lives on the patch: the desktop player bar, the phone mini player and the Now Playing deck."
+    ],
+    "rules": [
+      {
+        "name": "The Three Fields Rule",
+        "body": "A coat has one ground and at most three fields: ginger, patch, spot. Never add a fourth, never stack a gradient, blur or glass layer on top.",
+        "section": "colors"
+      },
+      {
+        "name": "The Field Owns Its Ink Rule",
+        "body": "Anything sitting on the patch takes the ground's colour as its text and icon colour; secondary text on the patch is the ground mixed 72% into the patch, and tracks are the ground mixed 22% into the patch. Never place accent-coloured controls on the patch.",
+        "section": "colors"
+      },
+      {
+        "name": "The Accent Is Theirs Rule",
+        "body": "Ginger is whatever accent the user picked, passed through the contrast floor. Never hard-code the ginger hex in a surface.",
+        "section": "colors"
+      },
+      {
+        "name": "The Loud and Quiet Rule",
+        "body": "The display face is for the one thing read at a glance on each screen: the song title and lyrics in Now Playing, the page title elsewhere (the home greeting, a list's name), and the Calify wordmark. Shelf and section headings, rows and controls are Figtree; nothing in between competes with the title.",
+        "section": "typography"
+      },
+      {
+        "name": "The Registered Grid Rule",
+        "body": "Content positions are expressed in the coat's own units, never as free-floating flex layout over a decorative background. If a field moves, the content it holds moves with it.",
+        "section": "layout"
+      },
+      {
+        "name": "The Own Words Rule",
+        "body": "Calify speaks in its own words: \"Library\", \"New\", \"See all\", \"Lately\", \"On this device\", \"History\", \"Search your music\", and a one-word greeting (\"Evening\") with the first name when known. Never borrow another player's stock phrases.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Fields Rule",
+        "body": "Fields and controls are flat. Only the art and the cat lift off the coat.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do build each new surface as one ground with at most three soft fields, and register its content to the fields.",
+      "Do colour anything on the patch with the ground colour, via the on-patch token scope.",
+      "Do let the ginger field use the user's accent after the contrast floor.",
+      "Do keep the display face for the one thing read at a glance (title, lyric) at 800 weight, tight tracking, width 92.",
+      "Do confine motion to change and interaction: the coat morph (700ms) and state transitions; instant under reduced motion."
+    ],
+    "donts": [
+      "Don't add gradients, glass, blur or a blurred copy of the cover behind content.",
+      "Don't add a fourth field or a continuous animation while music plays, including the cat.",
+      "Don't put accent-coloured controls or fills on the patch.",
+      "Don't borrow another music player's shell or stock copy: no centred home disc, no duplicate quick-access row on desktop, no table header, no \"Jump back in\"."
+    ]
+  }
+}
