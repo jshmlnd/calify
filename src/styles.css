@@ -510,7 +510,7 @@ kbd { font: 600 11px var(--font); color: var(--sub); border: 1px solid var(--s2)
 .on-patch .icon-btn.tog.on::after { background: var(--text); }
 .on-patch .rep1 { background: var(--text); color: var(--coat-patch); }
 .on-patch .play-btn { background: var(--coat-ground); color: var(--coat-patch); }
-.on-patch .slider-fill, .on-patch .slider-knob { background: var(--coat-ground); }
+.on-patch :is(.slider-fill, .slider-knob, .slider:hover .slider-fill, .slider.dragging .slider-fill) { background: var(--coat-ground); }
 .on-patch .progress .slider-track { background: var(--s3); }
 .on-patch .time { color: var(--sub); }
 /* The cat keeps its pose everywhere: nothing loops while music plays. */
