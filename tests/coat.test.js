@@ -32,6 +32,18 @@ test('every coat has the same path structure, so one morphs into the next', () =
   }
 })
 
+test('band: the ginger field hugs the art from the top-left and never reaches the title', () => {
+  const [ax0, ay0, ax1, ay1] = LAYOUT.band.art
+  for (let i = 0; i < 300; i++) {
+    const c = coat('list' + i, 'band'), g = polygon(c.ginger), s = polygon(c.spot)
+    assert.ok(Math.max(...g.map(q => q[0])) <= ax1 && Math.max(...g.map(q => q[1])) <= ay1, `list${i}: ginger passes the art's right or bottom edge`)
+    for (const pt of grid([ax0, ay0, ax0 + 10, ay0 + 10])) assert.ok(inside(g, pt), `list${i}: art corner ${pt} off the ginger`)
+    assert.ok(Math.min(...g.map(q => q[0])) < 30 && Math.min(...g.map(q => q[1])) < 10, `list${i}: ginger stays inside the header`)
+    assert.ok(s.every(([x, y]) => x >= 0 && x <= 100 && y >= 0 && y <= 100), `list${i}: spot leaves its box`)
+  }
+  assert.equal(shape(coat('a', 'band').ginger), shape(coat('b', 'band').ginger))
+})
+
 for (const f of ['wide', 'tall']) test(`${f}: the patch holds the controls, nothing covers the title, ginger runs off the edge`, () => {
   const L = LAYOUT[f]
   for (let i = 0; i < 300; i++) {

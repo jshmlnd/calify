@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { useStore } from '../store'
-import { useColor } from '../color'
 import { Icon } from '../icons'
 import { LikeButton, TrackArt } from '../ui'
 import { Controls, Progress, Volume } from './PlayerBar'
@@ -68,11 +67,9 @@ export function MobileNowPlaying() {
 // Mobile: floating mini player above the bottom nav.
 export function MobileMini() {
   const { current, playing } = useStore()
-  const art = useStore(s => current && (current.art || s.localArt[current.id]))
-  const color = useColor(art, current?.title, 0.24, 0.5)
   if (!current) return null
   return (
-    <div className="m-mini" style={{ background: color }} onClick={() => useStore.setState({ npOpen: true })}>
+    <div className="m-mini on-patch" onClick={() => useStore.setState({ npOpen: true })}>
       <TrackArt track={current} size={40} />
       <div className="m-mini-text"><b>{current.title}</b><small>{current.artist}</small></div>
       <LikeButton track={current} size={24} always />

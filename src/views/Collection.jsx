@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { Art, BigPlay, Spinner, TrackList, TrackArt, fmtLong, useAsync, useMobile } from '../ui'
-import { useColor } from '../color'
+import { Field } from '../parts/Coat'
 import { Icon } from '../icons'
 import { setShuffle, addToQueue } from '../player'
 import { itemMenu } from '../parts/Library'
@@ -32,8 +32,6 @@ export function Collection({ kind, id }) {
   const mobile = useMobile()
   const signedIn = useStore(s => !!s.user)
   const cover = c.art || c.tracks?.find(t => t.art)?.art
-  const color = useColor(kind === 'liked' ? null : cover, kind === 'liked' ? 'liked' : c.name, 0.34, 0.6)
-  const bg = kind === 'liked' ? 'hsl(24 62% 36%)' : kind === 'local' ? 'hsl(24 22% 18%)' : color
   if (c.loading) return <div className="view"><Spinner /></div>
   if (c.error || c.missing) return <div className="view empty"><h2>Couldn't open that</h2><p>{c.error?.message || "It may have been removed, or you're offline."}</p></div>
   const item = { kind, id, name: c.name, art: cover, sub: c.sub || `${c.type} • ${c.owner || ''}` }
@@ -47,20 +45,21 @@ export function Collection({ kind, id }) {
     ...(['liked', 'playlist', 'local'].includes(kind) ? itemMenu(item).slice(1) : []),
   ].filter(Boolean))
   return (
-    <div className="view scroll-y coll" style={{ '--c': bg }} onScroll={e => setScrolled(e.currentTarget.scrollTop > (mobile ? 240 : 300))}>
+    <div className="view scroll-y coll" onScroll={e => setScrolled(e.currentTarget.scrollTop > (mobile ? 240 : 300))}>
       <div className={`sticky-head ${scrolled ? 'show' : ''}`}>
         <BigPlay item={item} size={48} /><h3>{c.name}</h3>
       </div>
       <header className="coll-head">
+        <Field seed={kind + ':' + id} k="spot" className="head-spot" />
         <div className="coll-art" onClick={() => c.editable && setEdit(true)}>
+          <Field seed={kind + ':' + id} k="ginger" className="head-ginger" />
           <Art item={{ ...item, art: cover }} />
         </div>
         <div className="coll-info">
-          <span className="coll-type">{c.type}</span>
           <h1 className={c.name.length > 22 ? 'long' : ''} onClick={() => c.editable && setEdit(true)}>{c.name}</h1>
           {c.description && <p className="coll-desc">{c.description}</p>}
           <p className="coll-meta">
-            {c.owner && <b>{c.owner}</b>}{c.owner && ' • '}{c.tracks.length} song{c.tracks.length === 1 ? '' : 's'}{total > 0 && `, ${fmtLong(total)}`}
+            {c.type} • {c.owner && <b>{c.owner}</b>}{c.owner && ' • '}{c.tracks.length} song{c.tracks.length === 1 ? '' : 's'}{total > 0 && `, ${fmtLong(total)}`}
           </p>
         </div>
       </header>

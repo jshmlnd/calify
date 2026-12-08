@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useStore, isDesktopApp } from '../store'
 import { submitBugReport } from '../social'
-import { useColor } from '../color'
 import { Icon } from '../icons'
 import { Spinner, useMobile } from '../ui'
 import { useLyrics, LyricsLines } from '../parts/Lyrics'
@@ -17,11 +16,9 @@ import { APP_VERSION, CHANGELOG } from '../changelog'
 
 export function LyricsView() {
   const current = useStore(s => s.current)
-  const art = useStore(s => current && (current.art || s.localArt[current.id]))
-  const color = useColor(art, current?.title, 0.28, 0.35)
   const lyrics = useLyrics(current)
   return (
-    <div className="view scroll-y lyrics-view" style={{ background: color }}>
+    <div className="view scroll-y lyrics-view">
       {!current ? <div className="empty"><h2>Play a song to see its lyrics</h2></div>
         : lyrics.status === 'loading' ? <Spinner />
         : lyrics.status === 'none' ? <div className="empty"><CaliCat size={110} state="asleep" /><h2>Hmm. We don't know the lyrics for this one.</h2></div>

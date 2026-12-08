@@ -53,7 +53,7 @@ export function PlayerBar() {
   const r = useRoute()
   const lyricsOn = r.name === 'lyrics'
   return (
-    <footer className="playerbar">
+    <footer className="playerbar on-patch">
       <div className="pb-left">
         {current && <>
           <button className="pb-art" title={panel === 'np' ? 'Hide Now Playing view' : 'Now Playing view'} onClick={() => setPanel('np')}>

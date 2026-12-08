@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { Icon } from '../icons'
 import { LikeButton, TrackArt, Eq, routeOf, trackMenu } from '../ui'
-import { useColor } from '../color'
 import { audio, playAtPos, playFromQueue } from '../player'
 import { useLyrics, LyricsLines } from './Lyrics'
 import { CaliCat } from './CaliCat'
@@ -30,8 +29,6 @@ const Close = () => (
 
 function NowPlaying() {
   const { current, ctx, go, openMenu, upNext, order, pos, ctxTracks } = useStore()
-  const artUrl = useStore(s => current && (current.art || s.localArt[current.id]))
-  const color = useColor(artUrl, current?.title, 0.3, 0.45)
   const lyrics = useLyrics(current)
   if (!current) return <div className="rp-empty"><header className="rp-head"><h3>Now playing</h3><Close /></header><p>Play something to see it here.</p></div>
   const nextUp = upNext[0] || ctxTracks[order[pos + 1]]
@@ -52,7 +49,7 @@ function NowPlaying() {
           <LikeButton track={current} size={24} always />
         </div>
         {lyrics.status === 'ok' && (
-          <section className="np-card np-lyrics" style={{ background: color }}>
+          <section className="np-card np-lyrics">
             <header><h4>Lyrics</h4><button className="mini-pill" onClick={() => go({ name: 'lyrics' })}>Show lyrics</button></header>
             <div className="np-lyrics-box scroll-y"><LyricsLines lyrics={lyrics.data} /></div>
           </section>

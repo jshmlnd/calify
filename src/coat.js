@@ -7,6 +7,8 @@ export const BOX = { wide: [160, 100], tall: [100, 216] }
 export const LAYOUT = {
   wide: { art: [12, 14, 56, 58], title: [84, 16, 156, 66], controls: [96, 80, 156, 97] },
   tall: { art: [14, 22, 86, 94], title: [5, 98, 95, 130], controls: [4, 137, 96, 184], listeners: [4, 190, 96, 210] },
+  // page headers: the ginger field's 100×100 box is twice the cover's size, with the cover at [40, 30, 90, 80]
+  band: { art: [40, 30, 90, 80] },
 }
 
 const N = 8 // rim points per field
@@ -40,6 +42,10 @@ const j = (rand, a, b) => a + rand() * (b - a)
 
 export function coat(seed, format = 'wide') {
   const r = rng(seed)
+  if (format === 'band') return {
+    ginger: field(r, j(r, 38, 42), j(r, 36, 38), 44, 39, 2, [0.92, 1.04]),  // up and left of the art, never past its right or bottom edge
+    spot: field(r, 50, 50, 40, 38, 2, [0.9, 1.06]),                         // its own box, placed in a header corner by CSS
+  }
   return format === 'tall' ? {
     ginger: field(r, j(r, 32, 38), j(r, 48, 52), 54, 40, 2, [0.9, 1.06]),   // behind the art, off the left edge
     patch: field(r, 50, j(r, 182, 184), 90, 50, 4, [0.97, 1.03]),            // holds transport and listeners, off sides and bottom
