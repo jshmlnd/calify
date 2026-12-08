@@ -76,7 +76,12 @@ function play(track) {
   out ||= new Audio()
   out.srcObject = new MediaStream([track])
   volume(useStore.getState())
-  out.play().catch(() => {})
+  // A join from a link starts without a click, so the browser may block sound until the listener taps.
+  out.play().catch(() => {
+    useStore.getState().toastMsg('Tap anywhere to start listening')
+    const go = () => out.play().then(() => removeEventListener('pointerdown', go, true), () => {})
+    addEventListener('pointerdown', go, true)
+  })
 }
 
 // A new song means a new captured track: swap it into every connection without renegotiating.

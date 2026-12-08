@@ -39,7 +39,7 @@
     msg.innerHTML = 'Joining session <b></b>.'
     msg.querySelector('b').textContent = code
     open.href = url
-    document.getElementById('web').href += '/?join=' + code
+    document.getElementById('web').href = 'https://play.calify.zjkm.tech/?join=' + code
     location.href = url
     setTimeout(() => { msg.append(' No Calify yet? Get it below.'); links.hidden = false }, 1500)
   } else {

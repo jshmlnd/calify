@@ -31,7 +31,7 @@ const session = () => { try { return sessionStorage } catch { return undefined }
 function webJoin() {
   const returning = new URLSearchParams(location.search).has('code')
   const rest = stashJoin(location.search, session())
-  if (rest !== location.search) history.replaceState(null, '', location.pathname + rest)
+  if (rest !== location.search) history.replaceState(null, '', location.pathname.replace(/^\/+/, '/') + rest)
   let code
   try { code = session().getItem('calify.join') } catch {}
   if (!code || returning || !supabase) return
