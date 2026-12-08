@@ -1,0 +1,6 @@
+name = "calify-web"
+compatibility_date = "2026-11-01"
+routes = [{ pattern = "play.calify.zjkm.tech", custom_domain = true }]
+
+[assets]
+directory = "../dist"

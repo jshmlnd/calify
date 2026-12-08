@@ -11,7 +11,8 @@
     "dist:win": "vite build && electron-builder --win nsis",
     "android:sync": "vite build && cap sync android",
     "android:apk": "npm run android:sync && cd android && gradlew.bat assembleDebug",
-    "release": "node scripts/release.mjs"
+    "release": "node scripts/release.mjs",
+    "deploy:web": "node scripts/deploy-web.mjs"
   },
   "type": "module",
   "devDependencies": {
