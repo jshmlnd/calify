@@ -2,5 +2,6 @@ name = "calify-site"
 compatibility_date = "2026-11-01"
 routes = [{ pattern = "calify.zjkm.tech", custom_domain = true }]
 
+# `npm run deploy` builds the React site into dist/ (public/ is copied in as is: join and privacy pages, icon).
 [assets]
-directory = "./public"
+directory = "./dist"
