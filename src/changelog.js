@@ -3,6 +3,11 @@ export const APP_VERSION = __APP_VERSION__
 
 export const CHANGELOG = [
   {
+    version: '1.4.0', date: '2026-12-09',
+    new: ['Sound boost: play louder than full volume (Preferences, Playback)'],
+    fixed: ["Android: songs play at full volume, so the phone's volume keys are all you need"],
+  },
+  {
     version: '1.3.1', date: '2026-12-09',
     new: ['Windows: Calify draws its own window buttons in the calico style'],
     fixed: [
