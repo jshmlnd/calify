@@ -3,6 +3,19 @@ export const APP_VERSION = __APP_VERSION__
 
 export const CHANGELOG = [
   {
+    version: '1.3.0', date: '2026-12-09',
+    new: [
+      'Menus, dialogs, toasts and the player sheet now slide and fade in and out smoothly',
+      "Changing a song's cover also saves it inside the file (MP3, M4A, FLAC, Ogg)",
+      'Sharper Calify icon on Windows and Android',
+    ],
+    fixed: [
+      'Buttons keep one line and a touch-sized height on phones',
+      'The back button, New menu and volume knob no longer overlap other controls',
+      'Spacing and animation timing are consistent across the app',
+    ],
+  },
+  {
     version: '1.2.0', date: '2026-12-09',
     new: [
       'A new calico look: every song and list wears its own coat',
