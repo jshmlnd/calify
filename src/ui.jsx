@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { useStore, useArt } from './store'
 import { Icon } from './icons'
 import { CoatArt } from './parts/Coat'
+import { AnimatePresence, motion, fade, spring } from './motion'
 import { playContext, playItem, addToQueue, toggle } from './player'
 import { removeLocalTrack, editLocalCover } from './commands'
 
@@ -89,12 +90,12 @@ export function MenuHost() {
   const close = () => useStore.setState({ menu: null })
   return (
     <div className="menu-scrim" onPointerDown={close} onContextMenu={e => { e.preventDefault(); close() }}>
-      <MenuList items={menu.items} x={menu.x} y={menu.y} close={close} />
+      <MenuList items={menu.items} x={menu.x} y={menu.y} limit={menu.limit} close={close} />
     </div>
   )
 }
 
-function MenuList({ items, x, y, close, side }) {
+function MenuList({ items, x, y, close, side, limit }) {
   const ref = useRef()
   const [pos, setPos] = useState({ left: x, top: y, opacity: 0 })
   const [open, setOpen] = useState(null)
@@ -102,7 +103,8 @@ function MenuList({ items, x, y, close, side }) {
     const r = ref.current.getBoundingClientRect()
     let left = side ? side.right : x, top = y
     if (left + r.width > innerWidth - 8) left = side ? side.left - r.width : innerWidth - r.width - 8
-    if (top + r.height > innerHeight - 8) top = Math.max(8, innerHeight - r.height - 8)
+    const floor = limit ?? innerHeight
+    if (top + r.height > floor - 8) top = Math.max(8, floor - r.height - 8)
     setPos({ left: Math.max(8, left), top, opacity: 1 })
   }, [x, y])
   useEffect(() => {
@@ -111,7 +113,7 @@ function MenuList({ items, x, y, close, side }) {
     return () => removeEventListener('keydown', k)
   }, [])
   return (
-    <ul ref={ref} className="menu" style={pos} role="menu" onPointerDown={e => e.stopPropagation()} onMouseDown={e => e.preventDefault()}>
+    <motion.ul ref={ref} className="menu" style={pos} role="menu" initial={side ? false : { y: -6, scale: .97 }} animate={{ y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, transition: fade }} transition={spring} onPointerDown={e => e.stopPropagation()} onMouseDown={e => e.preventDefault()}>
       {items.map((it, i) => it === '-' ? <li key={i} className="menu-sep" role="separator" /> : (
         <li key={i} role="menuitem" className={`menu-item${it.disabled ? ' disabled' : ''}${open === i ? ' open' : ''}`}
           onPointerEnter={() => setOpen(it.sub ? i : null)}
@@ -128,7 +130,7 @@ function MenuList({ items, x, y, close, side }) {
           {it.sub && open === i && <SubMenu items={it.sub} close={close} />}
         </li>
       ))}
-    </ul>
+    </motion.ul>
   )
 }
 function SubMenu({ items, close }) {
@@ -277,7 +279,11 @@ export function TrackArt({ track, size }) {
 
 export function Toast() {
   const toast = useStore(s => s.toast)
-  return toast ? <div className="toast" role="status">{toast}</div> : null
+  return (
+    <AnimatePresence>
+      {toast && <motion.div key={toast} className="toast" role="status" initial={{ opacity: 0, y: 12, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }} exit={{ opacity: 0, y: 8, x: '-50%', transition: fade }} transition={spring}>{toast}</motion.div>}
+    </AnimatePresence>
+  )
 }
 
 export function Spinner() { return <div className="spinner" aria-label="Loading" /> }

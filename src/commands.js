@@ -1,6 +1,6 @@
 import { useStore, isDesktopApp } from './store'
 import { toggle, next, prev, seekBy, setShuffle, cycleRepeat, setVolume, pause } from './player'
-import { importFiles, removeLocal, updateLocal, setLocalArt } from './local'
+import { importFiles, removeLocal, updateLocal, setLocalArt, embedLocalCover } from './local'
 import { dropTracks, patchTrack } from './prune'
 import { supabase } from './supabase'
 import { Capacitor } from '@capacitor/core'
@@ -56,10 +56,12 @@ export function editLocalCover(id) {
     if (!f) return
     try {
       await setLocalArt(id, f)
+      let inFile = true
+      try { await embedLocalCover(id, f) } catch { inFile = false }   // e.g. a format the tag library can't write
       const old = S().localArt[id]
       useStore.setState(s => ({ localArt: { ...s.localArt, [id]: URL.createObjectURL(f) } }))
       if (old) URL.revokeObjectURL(old)
-      S().toastMsg('Cover updated')
+      S().toastMsg(inFile ? 'Cover updated, also saved in the file' : "Cover updated (couldn't save it inside the file)")
     } catch (e) { S().toastMsg("Couldn't change the cover: " + e.message) }
   }
   input.click()

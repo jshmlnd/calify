@@ -22,6 +22,7 @@ import { Search } from './views/Search'
 import { Collection } from './views/Collection'
 import { Profile, PublicPlaylist } from './views/Profile'
 import { People } from './views/People'
+import { AnimatePresence, motion as m, Layer, fade } from './motion'
 import { DialogHost, LibraryPage, LyricsView, Settings, WhatsNew } from './views/Misc'
 
 // Links never join without asking.
@@ -152,12 +153,12 @@ export default function App() {
 
   if (mobile) return (
     <div className="app mobile">
-      <main className="m-main" key={navI}><View /></main>
+      <m.main className="m-main" key={navI} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={fade}><View /></m.main>
       <MobileBack />
       <MobileMini />
       <MobileNav />
       <MobileNowPlaying />
-      {panel && <div className="m-panel"><RightPanel /></div>}
+      <AnimatePresence>{panel && <Layer key="panel" className="m-panel"><RightPanel /></Layer>}</AnimatePresence>
       <MenuHost /><Toast /><DialogHost /><InvitePrompt /><UpdateBar />
     </div>
   )
@@ -168,7 +169,7 @@ export default function App() {
       <div className="main">
         <Library />
         <Resizer />
-        <main className="panel center" key={navI}><View /></main>
+        <m.main className="panel center" key={navI} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={fade}><View /></m.main>
         <RightPanel />
       </div>
       <PlayerBar />

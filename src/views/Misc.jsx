@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useStore, isDesktopApp } from '../store'
 import { submitBugReport } from '../social'
+import { AnimatePresence, motion, fade, spring } from '../motion'
 import { Icon } from '../icons'
 import { Spinner, useMobile } from '../ui'
 import { useLyrics, LyricsLines } from '../parts/Lyrics'
@@ -168,11 +169,11 @@ function RenameDialog({ t, close }) {
 
 export function DialogHost() {
   const dialog = useStore(s => s.dialog)
-  if (!dialog) return null
   const close = () => useStore.setState({ dialog: null })
   return (
-    <div className="dialog-scrim" onPointerDown={e => e.target === e.currentTarget && close()}>
-      <div className="dialog" role="dialog" aria-modal="true">
+    <AnimatePresence>{dialog && (
+    <motion.div key="dialog" className="dialog-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fade} onPointerDown={e => e.target === e.currentTarget && close()}>
+      <motion.div className="dialog" role="dialog" aria-modal="true" initial={{ y: 16, scale: .98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 8, scale: .98, transition: fade }} transition={spring}>
         <header><h2>{dialog.rename ? 'Rename' : dialog === 'keys' ? 'Keyboard shortcuts' : dialog === 'bug' ? 'Report a bug' : 'About Calify'}</h2><button className="icon-btn" aria-label="Close" onClick={close}><Icon name="close" /></button></header>
         {dialog.rename ? <RenameDialog t={dialog.rename} close={close} /> : dialog === 'bug' ? <BugDialog close={close} /> : dialog === 'keys' ? (
           <dl className="keys">{KEYS.filter(([, b]) => !isWeb() || !/Ctrl \+ [NR=]$|Ctrl \+ = /.test(b)).map(([a, b]) => <div key={a}><dt>{a}</dt><dd><kbd>{b}</kbd></dd></div>)}</dl>
@@ -183,7 +184,8 @@ export function DialogHost() {
             <p className="sub">Lyrics: LRCLIB · Built with React, Electron and Capacitor.</p>
           </div>
         )}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
+    )}</AnimatePresence>
   )
 }

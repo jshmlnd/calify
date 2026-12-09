@@ -62,7 +62,10 @@ export const useStore = create(persist((set, get) => ({
     const r = e.currentTarget?.getBoundingClientRect?.()
     const atPointer = e.type === 'contextmenu' || !r
     const x = atPointer ? e.clientX : r.left, y = atPointer ? e.clientY : r.bottom + 8
-    set({ menu: { x, y, items } })
+    // Menus opened from the phone's bottom bar sit above it (and the mini player) instead of over them.
+    const bar = e.currentTarget?.closest?.('.m-nav')
+    const limit = bar ? Math.min(...['.m-mini', '.m-nav'].map(q => document.querySelector(q)?.getBoundingClientRect().top ?? innerHeight)) : undefined
+    set({ menu: { x, y, items, limit } })
   },
 
   toggleLike: t => {

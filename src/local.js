@@ -69,3 +69,20 @@ export async function updateLocal(id, patch) {
 }
 
 export const setLocalArt = (id, blob) => set('art:' + id, blob)
+
+// Writes the picture into the stored copy of the song itself (ID3 / MP4 / FLAC / Ogg tags), so the
+// cover travels with the file. The tag library is a lazy chunk: it only loads when a cover is changed.
+export async function embedLocalCover(id, image) {
+  const file = await localFile(id)
+  if (!file) throw new Error('song file not found')
+  if (!/\.(mp3|m4a|mp4|aac|flac|ogg|oga|opus)$/i.test(file.name || '')) throw new Error('this format has no cover tag')
+  if (file.size > 200e6) throw new Error('file too large to rewrite')
+  const { applyCoverArt } = await import('taglib-wasm/simple')
+  const out = await applyCoverArt(new Uint8Array(await file.arrayBuffer()), new Uint8Array(await image.arrayBuffer()), image.type || 'image/jpeg')
+  const opts = { type: file.type, lastModified: file.lastModified }
+  const next = new File([out], file.name, opts)
+  // Only keep the rewrite once it reads back with a picture; otherwise the original stays untouched.
+  const back = await parseBlob(next).catch(() => null)
+  if (!back?.common.picture?.length) throw new Error('the tag was not written')
+  await set('file:' + id, next)
+}
