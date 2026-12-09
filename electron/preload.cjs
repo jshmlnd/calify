@@ -3,6 +3,8 @@ const { contextBridge, ipcRenderer } = require('electron')
 contextBridge.exposeInMainWorld('calify', {
   desktop: true,
   mini: on => ipcRenderer.send('mini', on),
+  win: a => ipcRenderer.send('win', a),
+  onMax: cb => { const fn = (_, m) => cb(!!m); ipcRenderer.on('win-max', fn); return () => ipcRenderer.removeListener('win-max', fn) },
   zoom: f => ipcRenderer.send('zoom', f),
   quit: () => ipcRenderer.send('quit'),
   // Startup and window behaviour: prefs() reads them, prefs(patch) changes them; both resolve with all three.

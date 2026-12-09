@@ -30,7 +30,7 @@ export const useStore = create(persist((set, get) => ({
   shuffle: false, repeat: 'off', volume: 0.8, muted: false,
 
   // ---- preferences
-  autoplay: false, crossfade: 0, eq: [0, 0, 0, 0, 0], motion: true,
+  autoplay: false, crossfade: 0, eq: [0, 0, 0, 0, 0], boost: 0, motion: true,
   themePref: null,      // 'light' | 'dark' | null (follow the profile's theme)
 
   // ---- ui

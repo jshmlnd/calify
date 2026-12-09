@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore, useRoute, displayName } from '../store'
 import { Icon } from '../icons'
 import { Art, TrackArt, routeOf } from '../ui'
@@ -88,8 +88,24 @@ export function TopBar() {
         <button className={`icon-btn nodrag ${panel === 'together' ? 'on' : ''}`} aria-label="Listen together" title="Listen together" onClick={() => setPanel('together')}><Icon name="friends" size={20} /></button>
         <button className="icon-btn nodrag" aria-label="Menu" title="Menu" onClick={e => openMenu(e, appMenu())}><Icon name="dots" size={20} /></button>
         <button className="avatar-btn nodrag" aria-label="Account" title="Account" onClick={e => openMenu(e, avatarMenu())}><Avatar /></button>
+        <WinControls />
       </div>
     </header>
+  )
+}
+
+// Calify's own window buttons (the Windows app has no native frame): soft round buttons, close turns ginger.
+export function WinControls() {
+  const [max, setMax] = useState(false)
+  useEffect(() => window.calify?.onMax?.(setMax), [])
+  if (!window.calify) return null
+  const send = a => () => window.calify.win(a)
+  return (
+    <div className="win-ctl nodrag">
+      <button className="icon-btn" aria-label="Minimize" title="Minimize" onClick={send('min')}><Icon name="winMin" size={16} /></button>
+      <button className="icon-btn" aria-label={max ? 'Restore' : 'Maximize'} title={max ? 'Restore' : 'Maximize'} onClick={send('max')}><Icon name={max ? 'winRestore' : 'winMax'} size={16} /></button>
+      <button className="icon-btn win-close" aria-label="Close" title="Close" onClick={send('close')}><Icon name="close" size={16} /></button>
+    </div>
   )
 }
 

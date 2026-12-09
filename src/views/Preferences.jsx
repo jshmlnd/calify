@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { Slider } from '../ui'
-import { setVolume, canFx } from '../player'
+import { setVolume, canFx, BOOSTS } from '../player'
 import { Equalizer } from '../parts/Equalizer'
 import { effectiveTheme } from '../theme'
 import { Toggle } from './Misc'
@@ -16,7 +16,7 @@ const Range = ({ label, value, max, onChange, text }) => (
 )
 
 export function Preferences() {
-  const { volume, muted, autoplay, crossfade, motion } = useStore()
+  const { volume, muted, autoplay, crossfade, motion, boost } = useStore()
   const light = useStore(s => effectiveTheme(s.themePref, s.user && s.profile?.theme) === 'daylight')
   return (
     <div className="view scroll-y pad-view settings">
@@ -36,8 +36,13 @@ export function Preferences() {
       </section>
       <section>
         <h2>Playback</h2>
-        <Row label="Volume level">
+        {canFx && <Row label="Volume level">
           <Range label="Volume level" value={muted ? 0 : volume} max={1} onChange={setVolume} text={`${Math.round((muted ? 0 : volume) * 100)}%`} />
+        </Row>}
+        <Row label="Sound boost" hint={canFx ? 'Plays louder than full volume. High can sound harsher on loud songs.' : 'Plays louder than full volume. If music stops when the screen is off, turn this off.'}>
+          <span className="set-btns">
+            {BOOSTS.map(([l, db]) => <button key={l} className={`chip ${boost === db ? 'on' : ''}`} aria-pressed={boost === db} onClick={() => set({ boost: db })}>{l}</button>)}
+          </span>
         </Row>
         <Row label="Autoplay" hint="When your queue ends, keep playing other songs from your library.">
           <Toggle label="Autoplay" on={autoplay} onClick={() => set({ autoplay: !autoplay })} />

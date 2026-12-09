@@ -171,7 +171,8 @@ audio.addEventListener('error', () => {
   if (++errors < 4) setTimeout(() => next(true), 800)  // skip, but don't spin forever when offline
 })
 
-const level = s => s.muted ? 0 : s.volume
+// On Android the phone's own volume keys are the control: the in-app level (default 80%) would only make it quieter.
+const level = s => s.muted ? 0 : Capacitor.isNativePlatform() ? 1 : s.volume
 let gain = 1 // below 1 only while a crossfade brings the new song in
 const applyVolume = s => { audio.volume = level(s) * gain }
 applyVolume(S.getState())
@@ -202,22 +203,29 @@ audio.addEventListener('timeupdate', () => {
 // ---- Equalizer and crossfade: desktop and web only. Android keeps the plain element so screen-off playback is untouched.
 export const canFx = !Capacitor.isNativePlatform()
 
-// The Web Audio graph is built the first time a band moves, so a flat equalizer leaves playback as it was.
-let fx, filters
-function applyEq({ eq }) {
-  if (!canFx || (!fx && eq.every(g => !g))) return
+// Sound boost: steps of extra loudness (dB) on top of full volume, held in check by a limiter.
+export const BOOSTS = [['Off', 0], ['Low', 4], ['Medium', 8], ['High', 12]]
+// The Web Audio graph is built the first time a band moves or the boost is on, so a flat, unboosted player is left as it was.
+// (On Android the graph is only built when the boost is turned on: it can stop playback with the screen off on some phones.)
+let fx, filters, boostNode
+function applyEq({ eq, boost }) {
+  const bands = canFx ? eq : []
+  if (!fx && !boost && bands.every(g => !g)) return
   if (!fx) {
     fx = new AudioContext()
     filters = EQ_BANDS.map((f, i) => new BiquadFilterNode(fx, { type: i === 0 ? 'lowshelf' : i === EQ_BANDS.length - 1 ? 'highshelf' : 'peaking', frequency: f }))
-    filters.reduce((a, b) => a.connect(b)).connect(fx.destination)
+    boostNode = new GainNode(fx)
+    const limiter = new DynamicsCompressorNode(fx, { threshold: -8, knee: 6, ratio: 20, attack: .003, release: .2 })
+    filters.reduce((a, b) => a.connect(b)).connect(boostNode).connect(limiter).connect(fx.destination)
     fx.createMediaElementSource(audio).connect(filters[0])
     if (audio.sinkId) fx.setSinkId?.(audio.sinkId).catch(() => {})
   }
-  filters.forEach((n, i) => { n.gain.value = eq[i] || 0 })
+  filters.forEach((n, i) => { n.gain.value = bands[i] || 0 })
+  boostNode.gain.value = 10 ** ((boost || 0) / 20)
   fx.resume().catch(() => {})
 }
 applyEq(S.getState())
-S.subscribe((s, p) => s.eq !== p.eq && applyEq(s))
+S.subscribe((s, p) => (s.eq !== p.eq || s.boost !== p.boost) && applyEq(s))
 audio.addEventListener('play', () => fx?.resume().catch(() => {}))
 
 export const setOutput = async id => {

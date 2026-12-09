@@ -3,6 +3,19 @@ export const APP_VERSION = __APP_VERSION__
 
 export const CHANGELOG = [
   {
+    version: '1.4.0', date: '2026-12-09',
+    new: ['Sound boost: play louder than full volume (Preferences, Playback)'],
+    fixed: ["Android: songs play at full volume, so the phone's volume keys are all you need"],
+  },
+  {
+    version: '1.3.1', date: '2026-12-09',
+    new: ['Windows: Calify draws its own window buttons in the calico style'],
+    fixed: [
+      'The cover in the side panel is square instead of stretching to the photo',
+      'Space between the About text and "Check for updates" in Settings',
+    ],
+  },
+  {
     version: '1.3.0', date: '2026-12-09',
     new: [
       'Menus, dialogs, toasts and the player sheet now slide and fade in and out smoothly',
