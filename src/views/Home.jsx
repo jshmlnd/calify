@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react'
 import { useStore, displayName } from '../store'
 import { Shelf, TrackList, useMobile } from '../ui'
 import { CoatTiles, useLibraryItems } from '../parts/Library'
 import { playContext } from '../player'
 import { Avatar, mobileAvatarMenu } from '../parts/TopBar'
+import { CaliCat } from '../parts/CaliCat'
 import { Icon } from '../icons'
 import { pickLocalFiles } from '../commands'
 
@@ -28,7 +30,19 @@ function Songs({ shelf, limit }) {
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening' }
 
+let opened = false // the welcome plays once per app open, not every time you come back to Home
+
 export function Home() {
+  const [first] = useState(() => !opened)
+  const [cat, setCat] = useState(first ? 'asleep' : undefined) // undefined: follows the music
+  const [hops, setHops] = useState(0)
+  useEffect(() => {
+    opened = true
+    if (!first) return
+    const t = setTimeout(() => setCat('awake'), 700)
+    return () => clearTimeout(t)
+  }, [first])
+  const last = useStore(s => s.history[0])
   const go = useStore(s => s.go)
   const name = useStore(displayName)
   const mobile = useMobile()
@@ -37,9 +51,15 @@ export function Home() {
   const songs = ['history', 'local'].filter(k => sh[k].items.length)
   const empty = !songs.length && !lists.some(it => it.kind === 'playlist') && !sh.liked.items.length
   return (
-    <div className="view scroll-y home">
+    <div className={`view scroll-y home${first ? ' first' : ''}`}>
       <header className="home-head">
-        <h1 className="greeting">{greeting()}{name && name !== 'You' ? `, ${name.split(' ')[0]}` : ''}</h1>
+        <div className="home-hello">
+          <h1 className="greeting">{greeting()}{name && name !== 'You' ? `, ${name.split(' ')[0]}` : ''}</h1>
+          {last && !empty && <button className="resume" onClick={() => playContext(useStore.getState().history, 0, { kind: 'history', id: 'history', name: 'History' })}><Icon name="play" size={14} /><span>Pick up <b>{last.title}</b></span></button>}
+        </div>
+        <button className="home-cat" aria-label="Pet the cat" onClick={() => { setCat(c => (c === 'awake' ? 'asleep' : 'awake')); setHops(n => n + 1) }}>
+          <span key={hops} className={hops ? 'hop' : undefined}><CaliCat size={56} state={cat} /></span>
+        </button>
         {mobile && <button className="chip x" onClick={() => useStore.setState({ panel: 'together' })} aria-label="Listen together"><Icon name="friends" size={16} /></button>}
         {mobile && <button className="chip-av" onClick={e => useStore.getState().openMenu(e, mobileAvatarMenu())} aria-label="Account"><Avatar /></button>}
       </header>

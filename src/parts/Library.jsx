@@ -122,7 +122,7 @@ export function Library() {
         </button>
         <span className="grow" />
         <button className="icon-btn" title="New playlist or import" aria-label="New" onClick={e => openMenu(e, createMenu())}><Icon name="plus" size={18} /></button>
-        <button className="icon-btn" title="Open library" aria-label="Open library" onClick={() => go({ name: 'library' })}><Icon name="expand" size={16} /></button>
+        <button className="icon-btn" title="Open library" aria-label="Open library" onClick={() => go({ name: 'library' })}><Icon name="library" size={16} /></button>
       </header>
       <LibraryList />
     </nav>

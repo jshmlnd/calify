@@ -44,6 +44,7 @@ function Downloads({ rel }) {
     <div className="downloads">
       <a className="btn btn-solid" href={rel.win}><Icon icon={WindowsOldIcon} />Download for Windows</a>
       <a className="btn btn-line" href={rel.apk}><Icon icon={AndroidIcon} />Get it for Android</a>
+      <a className="btn btn-line" href="https://play.calify.zjkm.tech"><Icon icon={HeadphonesIcon} />Listen using Web</a>
     </div>
   )
 }
@@ -68,7 +69,7 @@ const STEPS = [
   [Message01Icon, 'Listen live and chat.', "Guests can add songs from the host's library."],
 ]
 
-const TAGLINE = 'A free, good-looking player for the songs you already own, on Windows and Android. No subscription, no uploads.'
+const TAGLINE = 'A free, music player for the audio files on your phone, on Windows and Android.'
 
 export default function App() {
   const rel = useRelease()

@@ -9,6 +9,7 @@ import { CaliCat } from './CaliCat'
 import { createMenu } from './Library'
 import { Coat } from './Coat'
 import { Avatar } from './TopBar'
+import { AnimatePresence, motion, fade, soft, spring } from '../motion'
 
 // Who's listening, when a Listen together session is on.
 function Listeners() {
@@ -27,10 +28,9 @@ function Listeners() {
 export function MobileNowPlaying() {
   const { current, ctx, npOpen, go, setPanel } = useStore()
   const lyrics = useLyrics(npOpen ? current : null)
-  if (!npOpen || !current) return null
   const close = () => useStore.setState({ npOpen: false })
-  return (
-    <div className="m-np coat-ground scroll-y">
+  return <AnimatePresence>{npOpen && current && (
+    <motion.div key="np" className="m-np coat-ground scroll-y" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%', transition: { duration: .22, ease: [.5, 0, .75, 0] } }} transition={soft}>
       <div className="m-np-screen">
         <Coat seed={current.id} format="tall" />
         <header className="m-np-head">
@@ -60,16 +60,16 @@ export function MobileNowPlaying() {
           <div className="np-lyrics-box scroll-y"><LyricsLines lyrics={lyrics.data} /></div>
         </section>
       )}
-    </div>
-  )
+    </motion.div>
+  )}</AnimatePresence>
 }
 
 // Mobile: floating mini player above the bottom nav.
 export function MobileMini() {
   const { current, playing } = useStore()
-  if (!current) return null
   return (
-    <div className="m-mini on-patch" onClick={() => useStore.setState({ npOpen: true })}>
+    <AnimatePresence>{current && (
+    <motion.div key="mini" className="m-mini on-patch" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16, transition: fade }} transition={spring} onClick={() => useStore.setState({ npOpen: true })}>
       <TrackArt track={current} size={40} />
       <div className="m-mini-text"><b>{current.title}</b><small>{current.artist}</small></div>
       <LikeButton track={current} size={24} always />
@@ -77,7 +77,8 @@ export function MobileMini() {
         <Icon name={playing ? 'pause' : 'play'} size={24} />
       </button>
       <MiniProgress />
-    </div>
+    </motion.div>
+    )}</AnimatePresence>
   )
 }
 function MiniProgress() {

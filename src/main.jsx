@@ -1,7 +1,8 @@
 import { createRoot } from 'react-dom/client'
+import { Motion } from './motion'
 import '@fontsource-variable/figtree'
 import '@fontsource-variable/bricolage-grotesque'
 import './styles.css'
 import App from './App'
 
-createRoot(document.getElementById('root')).render(<App />)
+createRoot(document.getElementById('root')).render(<Motion><App /></Motion>)
