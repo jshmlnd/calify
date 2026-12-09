@@ -46,12 +46,13 @@ function create() {
     width: 1440, height: 920, minWidth: 820, minHeight: 600,
     backgroundColor: '#000000', title: 'Calify',
     icon: ICON, show: !prefs.startMinimized,
-    titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#000000', symbolColor: '#b3b3b3', height: 64 },
+    frame: false,   // Calify draws its own window buttons
     webPreferences: { preload: path.join(__dirname, 'preload.cjs') },
   })
   Menu.setApplicationMenu(null)
   if (prefs.startMinimized && !prefs.closeToTray) win.minimize()   // otherwise it waits in the tray
+  const sendMax = () => win.webContents.send('win-max', win.isMaximized())
+  win.on('maximize', sendMax); win.on('unmaximize', sendMax)
   win.on('close', e => { if (prefs.closeToTray && !quitting) { e.preventDefault(); win.hide() } })
   const dev = process.env.VITE_DEV_SERVER_URL
   dev ? win.loadURL(dev) : win.loadFile(path.join(__dirname, '../dist/index.html'))
@@ -64,14 +65,13 @@ ipcMain.on('mini', (_, on) => {
     win.setMinimumSize(280, 280)
     win.setBounds({ width: 340, height: 400 })
     win.setAlwaysOnTop(true, 'floating')
-    win.setTitleBarOverlay({ height: 32 })
   } else {
     win.setAlwaysOnTop(false)
     win.setMinimumSize(820, 600)
     if (normalBounds) win.setBounds(normalBounds)
-    win.setTitleBarOverlay({ height: 64 })
   }
 })
+ipcMain.on('win', (_, a) => { if (a === 'min') win.minimize(); else if (a === 'max') win.isMaximized() ? win.unmaximize() : win.maximize(); else if (a === 'close') win.close() })
 ipcMain.on('zoom', (_, f) => win.webContents.setZoomFactor(f))
 ipcMain.on('quit', () => app.quit())
 

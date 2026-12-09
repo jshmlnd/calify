@@ -8,7 +8,7 @@ import { usePos, toggle } from '../player'
 import { CaliCat } from './CaliCat'
 import { createMenu } from './Library'
 import { Coat } from './Coat'
-import { Avatar } from './TopBar'
+import { Avatar, WinControls } from './TopBar'
 import { AnimatePresence, motion, fade, soft, spring } from '../motion'
 
 // Who's listening, when a Listen together session is on.
@@ -117,6 +117,7 @@ export function MiniWindow() {
     <div className="miniwin" style={{ backgroundImage: art ? `url(${art})` : undefined }}>
       <div className="miniwin-shade">
         <div className="miniwin-top drag" />
+        <div className="miniwin-ctl"><WinControls /></div>
         <button className="icon-btn miniwin-exit nodrag" title="Exit Miniplayer" aria-label="Exit Miniplayer" onClick={() => { useStore.setState({ mini: false }); window.calify?.mini(false) }}>
           <Icon name="exitFull" size={18} />
         </button>
