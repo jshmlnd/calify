@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core'
 import { Browser } from '@capacitor/browser'
 import { useStore } from './store'
 import { codeFrom } from './authcode'
+import { refreshPlan } from './billing'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
 // No env (forks, local builds): social features hide; local playback is unaffected.
@@ -39,18 +40,20 @@ export async function signOut() {
 }
 
 async function setUser(u) {
-  if (!u) return useStore.setState({ user: null, profile: null })
+  if (!u) return useStore.setState({ user: null, profile: null, planSub: null })
   const m = u.user_metadata || {}
   useStore.setState({ user: { id: u.id, email: u.email, name: m.full_name || m.name || u.email, avatarUrl: m.avatar_url || m.picture || null } })
   // Offline: keep the persisted profile.
   const { data } = await supabase.from('profiles').select('*').eq('id', u.id).maybeSingle()
   if (data) useStore.setState({ profile: data })
+  refreshPlan()
 }
 
 export function initAuth() {
   if (!supabase) return
   // Supabase holds its auth lock during this callback, so query outside it.
   supabase.auth.onAuthStateChange((event, session) => event !== 'TOKEN_REFRESHED' && setTimeout(() => setUser(session?.user).catch(() => {})))
+  window.addEventListener('focus', refreshPlan)   // a finished purchase shows up when the user comes back
   if (!window.calify && !native && new URLSearchParams(location.search).has('code')) {
     const q = location.search
     history.replaceState(null, '', location.pathname)

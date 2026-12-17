@@ -5,6 +5,8 @@ import { setVolume, canFx, BOOSTS } from '../player'
 import { Equalizer } from '../parts/Equalizer'
 import { effectiveTheme } from '../theme'
 import { Toggle } from './Misc'
+import { isPro } from '../plan'
+import { CHECKOUT, openCheckout, openPortal } from '../billing'
 
 const set = useStore.setState
 
@@ -14,6 +16,25 @@ const Row = ({ label, hint, children }) => (
 const Range = ({ label, value, max, onChange, text }) => (
   <span className="set-range"><Slider label={label} value={value} max={max} onChange={onChange} /><b>{text}</b></span>
 )
+
+const PRO_PERKS = ['Listen together rooms of 5', 'Your library synced across devices (coming soon)', 'Collaborative playlists (coming soon)', 'Listening stats (coming soon)']
+
+function Pro() {
+  const planSub = useStore(s => s.planSub), signedIn = useStore(s => !!s.user)
+  if (!signedIn || !CHECKOUT) return null
+  const pro = isPro(planSub)
+  return (
+    <section>
+      <h2>Calify Pro</h2>
+      {pro
+        ? <Row label="You're on Pro" hint={`Active until ${new Date(planSub.pro_until).toLocaleDateString()}`}>
+            {planSub.portal_url && <button className="outline-btn sm" onClick={openPortal}>Manage</button>}
+          </Row>
+        : <Row label="$4 a month" hint="Playing your own music is always free. Pro adds the extras below."><button className="white-btn" onClick={openCheckout}>Upgrade</button></Row>}
+      <ul className="set-perks">{PRO_PERKS.map(p => <li key={p}>{p}</li>)}</ul>
+    </section>
+  )
+}
 
 export function Preferences() {
   const { volume, muted, autoplay, crossfade, motion, boost } = useStore()
@@ -51,6 +72,7 @@ export function Preferences() {
           <Range label="Crossfade seconds" value={crossfade} max={12} onChange={v => set({ crossfade: Math.round(v) })} text={crossfade ? `${crossfade} s` : 'Off'} />
         </Row>}
       </section>
+      <Pro />
       {canFx && <Equalizer />}
       {window.calify?.prefs && <WindowPrefs />}
       <div className="view-foot" />
