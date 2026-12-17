@@ -13,7 +13,7 @@ export function membersFrom(presence, hostId) {
 export const forMe = (msg, me) => !!msg && msg.to === me
 
 // Host's answer to a join-req: a current member (rejoin) is let back in; otherwise ask, unless full.
-export const joinDecision = (members, id) => members.some(m => m.id === id) ? 'member' : admit(members.length) === 'full' ? 'full' : 'ask'
+export const joinDecision = (members, id, max) => members.some(m => m.id === id) ? 'member' : admit(members.length, max) === 'full' ? 'full' : 'ask'
 export const joinError = ans => ans?.ok ? null : ans?.reason === 'full' ? 'Session is full' : "The host didn't let you in"
 
 // Incoming chat comes from other clients: clean it, and only the host may post events.

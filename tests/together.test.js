@@ -25,8 +25,11 @@ test('can: listener limits, host everything', () => {
 })
 
 test('admit, canQueue, hostGone', () => {
-  assert.equal(admit(4), 'ok')
-  assert.equal(admit(5), 'full')
+  assert.equal(admit(1, 2), 'ok')
+  assert.equal(admit(2, 2), 'full')
+  assert.equal(admit(4, 5), 'ok')
+  assert.equal(admit(5, 5), 'full')
+  assert.equal(admit(2), 'full')   // no cap given: fails closed to the Free size
   assert.equal(canQueue(new Set(['l:1']), 'l:1'), true)
   assert.equal(canQueue(new Set(['l:1']), 'l:2'), false)
   assert.equal(hostGone(0, 14999), false)
@@ -77,9 +80,11 @@ test('forMe and joinDecision', () => {
   assert.equal(forMe({ to: 'c', from: 'b' }, 'a'), false)
   assert.equal(forMe(null, 'a'), false)
   const m = n => Array.from({ length: n }, (_, i) => ({ id: 'm' + i }))
-  assert.equal(joinDecision(m(2), 'm1'), 'member')
-  assert.equal(joinDecision(m(4), 'x'), 'ask')
-  assert.equal(joinDecision(m(5), 'x'), 'full')
+  assert.equal(joinDecision(m(2), 'm1', 2), 'member')   // a rejoin works even when full
+  assert.equal(joinDecision(m(1), 'x', 2), 'ask')
+  assert.equal(joinDecision(m(2), 'x', 2), 'full')
+  assert.equal(joinDecision(m(4), 'x', 5), 'ask')
+  assert.equal(joinDecision(m(5), 'x', 5), 'full')
   assert.equal(joinError({ ok: true }), null)
   assert.equal(joinError({ ok: false, reason: 'full' }), 'Session is full')
   assert.equal(joinError({ ok: false }), "The host didn't let you in")
