@@ -159,7 +159,7 @@ const on = {
 const lobbyOn = {
   'join-req': async p => {
     if (T()?.role !== 'host') return
-    const d = joinDecision([{ id: me.id }, ...[...memberIds].map(id => ({ id }))], p.from)
+    const d = joinDecision([{ id: me.id }, ...[...memberIds].map(id => ({ id }))], p.from, T().max)
     if (d === 'full') return send('join-ans', { to: p.from, ok: false, reason: 'full' })
     if (d === 'member') {   // invited (pre-approved, whatever the payload says), or a rejoin: fresh audio once they're in presence
       rtc.closePeer(p.from)
@@ -224,7 +224,7 @@ export const startSession = once(async () => {
     const { error } = await supabase.from('sessions').update({ ended_at: new Date().toISOString() }).eq('host', me.id).is('ended_at', null)
     if (error) throw error
     for (let i = 0; i < 5 && !row; i++) {
-      const { data, error } = await supabase.from('sessions').insert({ code: newCode() }).select('id, code').single()
+      const { data, error } = await supabase.from('sessions').insert({ code: newCode() }).select('id, code, max_members').single()
       if (error && error.code !== '23505') throw error   // 23505: code taken, try another
       row = data
     }
@@ -232,7 +232,7 @@ export const startSession = once(async () => {
   if (!row) throw new Error("Couldn't start a session. Try again.")
   sessionId = row.id
   code = row.code
-  useStore.setState({ together: { code, role: 'host', hostId: me.id, members: [me], pending: [], chat: [], hostLibrary: null, libError: false, hostNow: null, saved: null } })
+  useStore.setState({ together: { code, role: 'host', hostId: me.id, max: row.max_members, members: [me], pending: [], chat: [], hostLibrary: null, libError: false, hostNow: null, saved: null } })
   meta = { ...me, role: 'host' }
   rtc.init(m => send('rtc', m), 'host')
   try {

@@ -23,6 +23,7 @@ export const useStore = create(persist((set, get) => ({
   // ---- account (src/supabase.js; persisted so theme/profile show before the network)
   user: null,           // { id, email, name, avatarUrl }
   profile: null,        // profiles row
+  planSub: null,        // subscriptions row (Calify Pro); never persisted, refreshed on sign-in
 
   // ---- player
   current: null, playing: false,
@@ -112,7 +113,7 @@ export const useStore = create(persist((set, get) => ({
   migrate: (s, v) => { if (v < 2) s = dropAudius(s); if (v < 3) { s = dropSpotify(s); try { localStorage.removeItem('calify.spotify') } catch {} } return s },
   // A Listen together listener's `current` mirrors the host's song (metadata only): persist their own track instead.
   partialize: s => Object.fromEntries(Object.entries({ ...s, current: s.together?.role === 'listener' ? s.together.saved : s.current }).filter(([k, v]) => typeof v !== 'function' && ![
-    'local', 'localArt', 'playing', 'panel', 'nav', 'navI', 'toast', 'menu', 'dialog', 'mini', 'fullscreen', 'npOpen', 'together', 'invite', 'update',
+    'local', 'localArt', 'playing', 'panel', 'nav', 'navI', 'toast', 'menu', 'dialog', 'mini', 'fullscreen', 'npOpen', 'together', 'invite', 'update', 'planSub',
   ].includes(k))),
 }))
 
