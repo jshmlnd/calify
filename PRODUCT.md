@@ -14,7 +14,7 @@ The owner and their friends. A personal music player for a small circle of peopl
 
 ## Product Purpose
 
-Calify plays music you already own (imported MP3, M4A, FLAC, WAV, OGG files) with synced lyrics, playlists and a queue, for free, with no subscription and no uploads. Signing in with Google adds a profile, following and Listen together. Success: friends reach for Calify to play their own music and to listen at the same time.
+Calify plays music you already own (imported MP3, M4A, FLAC, WAV, OGG files) with synced lyrics, playlists and a queue, for free, with no uploads. Playing your own music never needs a subscription; the optional Calify Pro plan ($4 a month) adds bigger Listen together rooms and, later, library sync, collaborative playlists and listening stats. Signing in with Google adds a profile, following and Listen together. Success: friends reach for Calify to play their own music and to listen at the same time.
 
 ## Positioning
 
@@ -49,7 +49,7 @@ A player for your own files that friends can listen to together: one host plays,
 
 ## Product Principles
 
-1. Your own music first: nothing depends on a catalogue or a subscription.
+1. Your own music first: nothing depends on a catalogue, and playing your music never needs a subscription.
 2. Better together: listening with friends is the reason to sign in.
 3. Unmistakably Calify: a distinct identity, never a lookalike of another player.
 4. Quiet when playing: the interface steps back once the music starts, and stays light on battery.
