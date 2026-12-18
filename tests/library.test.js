@@ -56,3 +56,8 @@ test('checkUpload reasons in order', () => {
 test('commitOk compares exact sizes', () => { assert.equal(commitOk({ size: 5 }, 5), true); assert.equal(commitOk({ size: 5 }, 4), false); assert.equal(commitOk({ size: 5 }, undefined), false) })
 
 test('cleanName removes path and header characters', () => { assert.equal(cleanName('a/b\\c"d\r\ne.mp3'), 'abcde.mp3'); assert.equal(cleanName('  '), 'song'); assert.equal(Array.from(cleanName('x'.repeat(300))).length, 200); assert.equal(cleanName(undefined), 'song') })
+
+test('client and server constants agree', async () => {
+  const client = await import('../src/librarysync.js')
+  for (const k of ['MAX_FILE', 'QUOTA', 'GRACE_DAYS']) assert.equal(client[k], { MAX_FILE, QUOTA, GRACE_DAYS }[k], k)
+})
