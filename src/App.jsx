@@ -85,10 +85,11 @@ function LapseNotice() {
   const [hidden, setHidden] = useState(false)
   const planSub = useStore(s => s.planSub), files = useStore(s => s.cloud.rows.length), signedIn = useStore(s => !!s.user)
   const lap = lapse(planSub, Date.now())
+  const days = Math.max(1, lap.daysLeft)
   if (hidden || !signedIn || lap.state !== 'grace' || !files) return null
   return (
     <div className="update-bar" role="status">
-      <span>Calify Pro ended. Your cloud files stay for {lap.daysLeft} more day{lap.daysLeft === 1 ? '' : 's'}, then they're deleted.</span>
+      <span>Calify Pro ended. Your cloud files stay for {days} more day{days === 1 ? '' : 's'}, then they're deleted.</span>
       <button className="outline-btn sm" onClick={() => setHidden(true)}>Dismiss</button>
     </div>
   )

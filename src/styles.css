@@ -481,6 +481,7 @@ kbd { font: 600 11px var(--font); color: var(--sub); border: 1px solid var(--s2)
 .set-row small { color: var(--sub); font-size: 14px; }
 .usage { width: 140px; height: 6px; accent-color: var(--accent, currentColor); }
 .update-bar + .update-bar { top: 128px; }
+.mobile .update-bar + .update-bar { top: calc(var(--safe-top) + 64px); }
 .set-perks { margin: 4px 0 0; padding-left: 20px; color: var(--sub); font-size: 14px; display: grid; gap: 4px; }
 .set-row input { background: var(--elev-2); border: 1px solid var(--s2); border-radius: 4px; padding: 8px 12px; outline: 0; width: 220px; }
 .zoom, .set-btns { display: flex; align-items: center; gap: 12px; }
