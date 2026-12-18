@@ -31,11 +31,11 @@ export function checkUpload({ sub, terms, size, sha, used, now, blocked }) {
   if (!proActive(sub, now)) return no('pro')
   if (!terms) return no('terms')
   if (blocked) return no('blocked')
-  if (used + size > QUOTA) return no('cap')
+  if (!Number.isFinite(used) || used + size > QUOTA) return no('cap')
   return { ok: true }
 }
 
-export const commitOk = (row, headSize) => row?.size === headSize
+export const commitOk = (row, headSize) => Number.isInteger(headSize) && row?.size === headSize
 
 export function cleanName(name) {
   const s = String(name ?? '').replace(/[\x00-\x1f\x7f\\/"]/g, '').trim()

@@ -49,7 +49,7 @@ const TEXT = {
   sha: "That file didn't upload cleanly. Try again.",
   gone: 'That song is no longer in your cloud library.',
 }
-export const errorText = (reason) => TEXT[reason] ?? "Couldn't reach your cloud library. Check your connection."
+export const errorText = (reason) => TEXT[reason === 'notfound' ? 'gone' : reason] ?? "Couldn't reach your cloud library. Check your connection."
 
 export async function runQueue(items, step, shouldStop) {
   let done = 0, skipped = 0

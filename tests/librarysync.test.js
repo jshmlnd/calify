@@ -3,12 +3,15 @@ import assert from 'node:assert/strict'
 import { fmtBytes, usedBytes, lapse, uploadAllowed, nextUploads, missingFromDevice, errorText, runQueue, sha256Hex } from '../src/librarysync.js'
 
 test('fmtBytes', () => { assert.deepEqual([0, 512, 12288, 335544320, 1610612736].map(fmtBytes), ['0 B', '512 B', '12 KB', '320 MB', '1.5 GB']) })
-test('usedBytes counts ready and pending only', () => { assert.equal(usedBytes([{ size: 5, status: 'ready' }, { size: 3, status: 'pending' }, { size: 9, status: 'removed' }]), 8) })
+test('usedBytes counts ready and pending only', () => { assert.equal(usedBytes([{ size: 5, status: 'ready' }, { size: 3, status: 'pending' }, { size: 9, status: 'removed' }, { size: 7, status: 'deleted' }]), 8) })
 test('lapse states and days left', () => {
   const end = Date.parse('2026-12-01T00:00:00Z'), day = 864e5, at = () => ({ pro_until: new Date(end).toISOString() })
   assert.deepEqual(lapse(at(), end - 1), { state: 'pro', daysLeft: 0 })
   assert.deepEqual(lapse(at(), end + 1), { state: 'grace', daysLeft: 30 })
   assert.deepEqual(lapse(at(), end + 29.5 * day), { state: 'grace', daysLeft: 1 })
+  // same boundaries as the server: Pro ends at pro_until, the 30 days run through the last millisecond
+  assert.deepEqual(lapse(at(), end), { state: 'grace', daysLeft: 30 })
+  assert.deepEqual(lapse(at(), end + 30 * day), { state: 'grace', daysLeft: 0 })
   assert.equal(lapse(at(), end + 30 * day + 1).state, 'gone');  assert.equal(lapse(null, end).state, 'none')
 })
 test('uploadAllowed', () => { assert.equal(uploadAllowed({ type: 'cellular' }, true), false); assert.equal(uploadAllowed({ type: 'wifi' }, true), true); assert.equal(uploadAllowed({}, true), true); assert.equal(uploadAllowed(undefined, true), true); assert.equal(uploadAllowed({ type: 'cellular' }, false), true) })
@@ -23,6 +26,7 @@ test('missingFromDevice matches on title and artist like collaborative playlists
 })
 test('errorText maps reasons and falls back', () => {
   for (const r of ['pro', 'terms', 'size', 'cap', 'blocked', 'sha', 'gone']) assert.notEqual(errorText(r), errorText('zzz'), r)
+  assert.equal(errorText('notfound'), errorText('gone'))
   assert.equal(errorText('zzz'), "Couldn't reach your cloud library. Check your connection.")
 })
 

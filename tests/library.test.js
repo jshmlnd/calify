@@ -51,11 +51,23 @@ test('checkUpload reasons in order', () => {
   assert.deepEqual(run({ sub: null, terms: false }), { ok: false, reason: 'pro' })
   assert.deepEqual(run({ terms: false, blocked: true }), { ok: false, reason: 'terms' })
   assert.deepEqual(run({ blocked: true, used: QUOTA }), { ok: false, reason: 'blocked' })
+  // size is checked before Pro, Pro before terms
+  assert.deepEqual(run({ size: 0, sub: null }), { ok: false, reason: 'size' })
+  assert.deepEqual(run({ size: MAX_FILE + 1, sub: null }), { ok: false, reason: 'size' })
+  assert.deepEqual(run({ size: 1000, sub: null }), { ok: false, reason: 'pro' })
+  // a quota figure that is not a number fails closed
+  for (const used of [NaN, undefined, null, '0', Infinity]) assert.deepEqual(run({ used }), { ok: false, reason: 'cap' })
 })
 
-test('commitOk compares exact sizes', () => { assert.equal(commitOk({ size: 5 }, 5), true); assert.equal(commitOk({ size: 5 }, 4), false); assert.equal(commitOk({ size: 5 }, undefined), false) })
+test('commitOk compares exact sizes', () => { assert.equal(commitOk({ size: 5 }, 5), true); assert.equal(commitOk({ size: 5 }, 4), false); assert.equal(commitOk({ size: 5 }, undefined), false)
+  for (const h of [NaN, Infinity, 5.5, '5', null]) assert.equal(commitOk({ size: h }, h), false)
+  assert.equal(commitOk(undefined, 5), false)
+})
 
-test('cleanName removes path and header characters', () => { assert.equal(cleanName('a/b\\c"d\r\ne.mp3'), 'abcde.mp3'); assert.equal(cleanName('  '), 'song'); assert.equal(Array.from(cleanName('x'.repeat(300))).length, 200); assert.equal(cleanName(undefined), 'song') })
+test('cleanName removes path and header characters', () => { assert.equal(cleanName('a/b\\c"d\r\ne.mp3'), 'abcde.mp3'); assert.equal(cleanName('  '), 'song'); assert.equal(Array.from(cleanName('x'.repeat(300))).length, 200); assert.equal(cleanName(undefined), 'song')
+  assert.equal(Array.from(cleanName('😀'.repeat(300))).length, 200)
+  assert.equal(cleanName('a\x00b\x7fc\x1fd'), 'abcd')
+})
 
 test('client and server constants agree', async () => {
   const client = await import('../src/librarysync.js')
