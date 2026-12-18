@@ -38,6 +38,7 @@ export const useStore = create(persist((set, get) => ({
   nav: [{ name: 'home' }], navI: 0,
   panel: null,            // 'np' | 'queue' | 'devices' | 'together'
   libCollapsed: false, libWidth: 340, libSort: 'recents', libFilter: null,
+  pendingPlays: [],       // listens waiting to upload (src/listens.js), persisted
   privateSession: false, mini: false, fullscreen: false, npOpen: false, zoom: 1,
   toast: null, menu: null, dialog: null,
   together: null,         // Listen together session (src/together/session.js); never persisted

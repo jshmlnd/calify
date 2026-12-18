@@ -3,6 +3,7 @@ import { MediaSession } from '@capgo/capacitor-media-session'
 import { useStore as S } from './store'
 import { localFile } from './local'
 import { setLastPlayed } from './social'
+import { startListen, tickListen } from './listens'
 import { hostOnly } from './together/rules'
 import { Capacitor } from '@capacitor/core'
 import { EQ_BANDS, extendQueue, fadeDue } from './playback'
@@ -37,6 +38,7 @@ export async function load(track, autoplay = true) {
   if (autoplay) audio.play().catch(() => {})
   S.getState().pushHistory(track)
   setLastPlayed(track).catch(() => {})
+  startListen(track)
   setSession(track)
 }
 
@@ -58,7 +60,7 @@ export const playContext = guard((tracks, start = 0, ctx = null) => {
 
 export const next = guard((auto = false) => {
   const s = S.getState()
-  if (auto && s.repeat === 'one') { seek(0); resume(); return }
+  if (auto && s.repeat === 'one') { startListen(s.current); seek(0); resume(); return }
   if (s.upNext.length) {
     const [t, ...rest] = s.upNext
     S.setState({ upNext: rest })
@@ -159,7 +161,7 @@ export function capture() {
 }
 
 // ---- audio events
-audio.addEventListener('timeupdate', () => usePos.setState({ t: audio.currentTime }))
+audio.addEventListener('timeupdate', () => { usePos.setState({ t: audio.currentTime }); tickListen(audio.currentTime, audio.duration) })
 audio.addEventListener('durationchange', () => Number.isFinite(audio.duration) && usePos.setState({ d: audio.duration }))
 audio.addEventListener('playing', () => { errors = 0 })
 audio.addEventListener('play', () => { S.setState({ playing: true }); MediaSession.setPlaybackState({ playbackState: 'playing' }).catch(() => {}) })
