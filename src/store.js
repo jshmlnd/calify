@@ -23,7 +23,7 @@ export const useStore = create(persist((set, get) => ({
   // ---- account (src/supabase.js; persisted so theme/profile show before the network)
   user: null,           // { id, email, name, avatarUrl }
   profile: null,        // profiles row
-  planSub: null,        // subscriptions row (Calify Pro); never persisted, refreshed on sign-in
+  planSub: undefined,   // Calify Pro row: undefined = not loaded yet, null = loaded and none; never persisted
 
   // ---- player
   current: null, playing: false,

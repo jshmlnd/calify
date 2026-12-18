@@ -3,7 +3,7 @@ import { useStore } from '../store'
 import { supabase } from '../supabase'
 import { Spinner, useAsync } from '../ui'
 import { isPro } from '../plan'
-import { CHECKOUT, openCheckout } from '../billing'
+import { CHECKOUT, openCheckout, refreshPlan } from '../billing'
 
 const RANGES = [['week', 'This week'], ['month', 'This month'], ['year', 'This year'], ['all', 'All time']]
 const plays = n => `${n} ${n === 1 ? 'play' : 'plays'}`
@@ -29,6 +29,7 @@ function List({ title, rows, sub }) {
 }
 
 function Body({ range }) {
+  const [tries, setTries] = useState(0)
   const user = useStore(s => s.user), planSub = useStore(s => s.planSub)
   const pro = isPro(planSub)
   const res = useAsync(async () => {
@@ -36,7 +37,14 @@ function Body({ range }) {
     const { data, error } = await supabase.rpc('my_stats', { p_range: range })
     if (error) throw error
     return data
-  }, [range, pro, user?.id])
+  }, [range, pro, user?.id, tries])
+  if (planSub === undefined) return (
+    <section>
+      <Spinner />
+      <p className="sub">Checking your plan…</p>
+      <button className="outline-btn sm" onClick={refreshPlan}>Try again</button>
+    </section>
+  )
   if (!pro) return (
     <section>
       <div className="set-row">
@@ -47,7 +55,7 @@ function Body({ range }) {
     </section>
   )
   if (res.loading) return <Spinner />
-  if (res.error || !res.data) return <p className="sub">Couldn't load your stats. Check your connection and pick a range to try again.</p>
+  if (res.error || !res.data) return <section><p className="sub">Couldn't load your stats.</p><button className="outline-btn sm" onClick={() => setTries(t => t + 1)}>Try again</button></section>
   const d = res.data
   if (!d.plays) return <p className="sub">Play some music and your stats will show up here.</p>
   return (

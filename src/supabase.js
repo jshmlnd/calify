@@ -41,7 +41,7 @@ export async function signOut() {
 }
 
 async function setUser(u) {
-  if (!u) return useStore.setState({ user: null, profile: null, planSub: null })
+  if (!u) return useStore.setState({ user: null, profile: null, planSub: undefined })
   const m = u.user_metadata || {}
   useStore.setState({ user: { id: u.id, email: u.email, name: m.full_name || m.name || u.email, avatarUrl: m.avatar_url || m.picture || null } })
   // Offline: keep the persisted profile.

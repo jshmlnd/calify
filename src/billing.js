@@ -9,9 +9,9 @@ export const CHECKOUT = import.meta.env.VITE_CHECKOUT_URL
 
 export async function refreshPlan() {
   const user = useStore.getState().user
-  if (!supabase || !user) return useStore.setState({ planSub: null })
+  if (!supabase || !user) return useStore.setState({ planSub: undefined })
   const { data, error } = await supabase.from('subscriptions').select('pro_until, portal_url').maybeSingle()
-  if (!error) useStore.setState({ planSub: data })   // offline: keep what we have
+  if (!error) useStore.setState({ planSub: data ?? null })   // offline: keep what we have
 }
 
 // Electron's window-open handler sends _blank links to the system browser.

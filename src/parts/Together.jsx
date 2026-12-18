@@ -47,7 +47,7 @@ function Idle() {
   return (
     <div className="tg-idle">
       <p>Listen with up to {friends === 1 ? '1 friend' : `${friends} friends`}. You control the music, everyone hears the same moment, and you can chat.</p>
-      {!isPro(planSub) && <p className="tg-note">Calify Pro makes rooms of 5.</p>}
+      {planSub !== undefined && !isPro(planSub) && <p className="tg-note">Calify Pro makes rooms of 5.</p>}
       <button className="white-btn" disabled={busy} onClick={start}>Start a session</button>
       <form className="tg-join" onSubmit={e => { e.preventDefault(); join(code) }}>
         <label className="field"><span>Join with a code</span><input value={code} placeholder="CALI-0000" autoComplete="off" spellCheck="false" onChange={e => setCode(e.target.value)} /></label>

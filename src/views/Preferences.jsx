@@ -21,7 +21,7 @@ const PRO_PERKS = ['Listen together rooms of 5', 'Your library synced across dev
 
 function Pro() {
   const planSub = useStore(s => s.planSub), signedIn = useStore(s => !!s.user)
-  if (!signedIn || !CHECKOUT) return null
+  if (!signedIn || !CHECKOUT || planSub === undefined) return null
   const pro = isPro(planSub)
   return (
     <section>
