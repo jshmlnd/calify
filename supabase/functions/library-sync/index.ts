@@ -1,7 +1,7 @@
 // Calify Pro cloud library: checks plan, terms, size and quota, then hands out short-lived signed R2 links.
 // Audio never passes through here. All rules live in ../_shared/library.js; this file only moves data.
 import { AwsClient } from 'npm:aws4fetch'
-import { PENDING_MINUTES, checkUpload, cleanName, commitOk, inGrace, isUuid, r2Key } from '../_shared/library.js'
+import { PENDING_MINUTES, checkUpload, cleanName, commitOk, inGrace, isSha, isUuid, r2Key } from '../_shared/library.js'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -49,7 +49,7 @@ async function purge(row: Row) {
 }
 
 // ---------- actions
-const clip = (v: unknown, n: number) => Array.from(String(v ?? '')).slice(0, n).join('')
+const clip = (v: unknown, n: number) => Array.from(String(v ?? '').replace(/\x00/g, '')).slice(0, n).join('')
 
 async function sumUsed(uid: string) {
   let used = 0
@@ -62,6 +62,7 @@ async function sumUsed(uid: string) {
 
 async function upload(uid: string, b: Record<string, unknown>) {
   const sha = String(b.sha256 ?? '')
+  if (!isSha(sha)) return json({ reason: 'sha' }, 403)
   const size = b.size as number
 
   // Stale pending rows are abandoned uploads: free their quota before counting.
@@ -69,7 +70,13 @@ async function upload(uid: string, b: Record<string, unknown>) {
   for (const row of await rows<Row>(`library_files?user_id=eq.${uid}&status=eq.pending&created_at=lt.${cutoff}&select=*`)) await purge(row)
 
   let row = await one(`library_files?user_id=eq.${uid}&sha256=eq.${sha}&select=*`)
-  if (!row) {
+  // Seconds a pending row has left before the stale window, minus a minute for the PUT to land.
+  const life = (r: Row) => (Date.parse(r.created_at) + PENDING_MINUTES * 60_000 - Date.now()) / 1000 - 60
+  if (row?.status === 'pending' && life(row) <= 60) {
+    if (!(await purge(row))) throw new Error('r2')
+    row = undefined
+  }
+  if (!row || row.status === 'pending') {
     const now = Date.now()
     const [sub, terms, blocked, used] = await Promise.all([
       one(`subscriptions?user_id=eq.${uid}&select=pro_until`),
@@ -77,28 +84,31 @@ async function upload(uid: string, b: Record<string, unknown>) {
       one(`blocked_hashes?sha256=eq.${sha}&select=sha256`),
       sumUsed(uid),
     ])
+    const pend = row?.status === 'pending' ? row : null
     if (!Number.isFinite(used)) throw new Error('used')
-    const c = checkUpload({ sub, terms: !!terms, size, sha, used, now, blocked: !!blocked })
+    const c = checkUpload({ sub, terms: !!terms, size: pend ? Number(pend.size) : size, sha, used: used - (pend ? Number(pend.size) : 0), now, blocked: !!blocked })
     if (!c.ok) return json({ reason: (c as { reason: string }).reason }, 403)
 
-    const ins = await rest('library_files', {
-      method: 'POST',
-      headers: { Prefer: 'return=representation' },
-      body: JSON.stringify({
-        user_id: uid, sha256: sha, size, r2_key: r2Key(uid, sha),
-        name: cleanName(b.name), title: clip(b.title, 200), artist: clip(b.artist, 200), album: clip(b.album, 200),
-        duration: Math.min(86400, Math.max(0, Math.round(Number(b.duration)) || 0)),
-      }),
-    })
-    if (ins.status === 409) row = await one(`library_files?user_id=eq.${uid}&sha256=eq.${sha}&select=*`) // lost a race
-    else if (!ins.ok) throw new Error('db')
-    else row = (await ins.json())[0]
+    if (!pend) {
+      const ins = await rest('library_files', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          user_id: uid, sha256: sha, size, r2_key: r2Key(uid, sha),
+          name: cleanName(b.name), title: clip(b.title, 200), artist: clip(b.artist, 200), album: clip(b.album, 200),
+          duration: Math.min(86400, Math.max(0, Math.round(Number(b.duration)) || 0)),
+        }),
+      })
+      if (ins.status === 409) row = await one(`library_files?user_id=eq.${uid}&sha256=eq.${sha}&select=*`) // lost a race
+      else if (!ins.ok) throw new Error('db')
+      else row = (await ins.json())[0]
+    }
     if (!row) throw new Error('db')
   }
 
   if (row.status === 'ready') return json({ exists: true, id: row.id })
   if (row.status === 'removed') return json({ reason: 'blocked' }, 403)
-  const url = await presign('PUT', r2Key(uid, sha), 900, {}, { 'Content-Length': String(row.size) })
+  const url = await presign('PUT', r2Key(uid, sha), Math.max(1, Math.min(900, Math.floor(life(row)))), {}, { 'Content-Length': String(row.size) })
   return json({ id: row.id, url, headers: { 'Content-Length': String(row.size) } })
 }
 
