@@ -16,7 +16,7 @@ export function listenStep(s, t, duration) {
 }
 
 // Postgres text can't hold NUL (the whole insert fails with 22P05), so strip it and join with the unit separator instead.
-const clean = (v) => String(v ?? '').replace(/\u0000/g, '')
+export const clean = (v) => String(v ?? '').replace(/\u0000/g, '')
 export const trackKey = (t) =>
   `${clean(t.title).trim().toLowerCase()}\u001f${clean(t.artist).trim().toLowerCase()}`
 

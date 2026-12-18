@@ -1,0 +1,64 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  COLLAB_MEMBERS, COLLAB_TRACKS, POLL_MS, collabRow, matchTracks, playable,
+  canEdit, normalizeCode, formatCode, collabError,
+} from '../src/collab.js'
+
+test('constants', () => {
+  assert.deepEqual([COLLAB_MEMBERS, COLLAB_TRACKS, POLL_MS], [10, 500, 20000])
+})
+
+test('collabRow cuts, strips NUL and clamps duration', () => {
+  const r = collabRow({ title: 'a'.repeat(500), artist: 'b'.repeat(500), duration: 183.6 })
+  assert.equal(r.title.length, 200)
+  assert.equal(r.artist.length, 200)
+  assert.ok(r.track_key.length <= 401)
+  assert.equal(r.album, '')
+  assert.equal(r.duration, 184)
+  const n = collabRow({ title: 'a\u0000b', artist: 'x\u0000', album: '\u0000z' })
+  for (const v of Object.values(n)) assert.ok(!String(v).includes('\u0000'))
+  assert.equal(n.title, 'ab')
+  assert.deepEqual([NaN, -5, 999999].map((duration) => collabRow({ title: 't', artist: 'a', duration }).duration), [0, 0, 86400])
+})
+
+test('matchTracks', () => {
+  const rows = [collabRow({ title: 'Hello', artist: 'Adele' }), collabRow({ title: 'Nope', artist: 'Nobody' })]
+  const lib = [{ title: ' HELLO ', artist: 'adele', n: 1 }, { title: 'hello', artist: 'ADELE', n: 2 }]
+  const m = matchTracks(rows, lib)
+  assert.equal(m[0].match.n, 1)
+  assert.equal(m[1].match, null)
+  assert.equal(m[0].id, 'collab:' + rows[0].track_key)
+  assert.ok(matchTracks(rows, []).every((x) => x.match === null))
+})
+
+test('playable', () => {
+  const a = { title: 'a', artist: 'x' }, b = { title: 'b', artist: 'x' }
+  const rows = matchTracks(
+    [collabRow(a), collabRow({ title: 'zz', artist: 'x' }), collabRow(b)], [b, a])
+  assert.deepEqual(playable(rows), [a, b])
+  assert.deepEqual(playable([]), [])
+})
+
+test('canEdit', () => {
+  assert.equal(canEdit({ member: true, pro: true }), true)
+  for (const o of [{ member: true, pro: false }, { member: false, pro: true }, { member: false, pro: false }, {}])
+    assert.equal(canEdit(o), false)
+})
+
+test('invite codes', () => {
+  assert.equal(normalizeCode(' abcde-12345 '), 'ABCDE12345')
+  for (const v of ['ABCDE1234', 'ABCDE123456', 'ABCDG12345', '', null]) assert.equal(normalizeCode(v), null)
+  assert.equal(formatCode('ABCDE12345'), 'ABCDE-12345')
+})
+
+test('collabError', () => {
+  const fb = "Couldn't do that. Check your connection."
+  assert.equal(collabError({ hint: 'pro' }), 'Collaborative playlists are part of Calify Pro.')
+  assert.equal(collabError({ hint: 'full' }), 'This playlist is full.')
+  assert.equal(collabError({ hint: 'code' }), "That invite code didn't work.")
+  assert.equal(collabError({ hint: 'limit' }), 'This playlist has reached 500 songs.')
+  assert.equal(collabError({ hint: 'owner' }), 'Only the owner can do that.')
+  assert.equal(collabError({ code: '23505' }), 'Already in this playlist.')
+  for (const v of [null, undefined, {}]) assert.equal(collabError(v), fb)
+})
