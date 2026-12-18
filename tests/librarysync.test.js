@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fmtBytes, usedBytes, lapse, uploadAllowed, nextUploads, missingFromDevice, errorText, runQueue } from '../src/librarysync.js'
+import { fmtBytes, usedBytes, lapse, uploadAllowed, nextUploads, missingFromDevice, errorText, runQueue, sha256Hex } from '../src/librarysync.js'
 
 test('fmtBytes', () => { assert.deepEqual([0, 512, 12288, 335544320, 1610612736].map(fmtBytes), ['0 B', '512 B', '12 KB', '320 MB', '1.5 GB']) })
 test('usedBytes counts ready and pending only', () => { assert.equal(usedBytes([{ size: 5, status: 'ready' }, { size: 3, status: 'pending' }, { size: 9, status: 'removed' }]), 8) })
@@ -44,4 +44,8 @@ test('runQueue honours shouldStop', async () => {
   let n = 0
   const r = await runQueue([1, 2, 3], async () => { n++; return 'done' }, () => n >= 1)
   assert.deepEqual(r, { done: 1, skipped: 0, stopped: 'paused' })
+})
+
+test('sha256Hex of a known blob', async () => {
+  assert.equal(await sha256Hex(new Blob(['abc'])), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
 })

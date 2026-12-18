@@ -5,6 +5,7 @@ import { dropTracks, patchTrack } from './prune'
 import { supabase } from './supabase'
 import { Capacitor } from '@capacitor/core'
 import { checkForUpdate, installUpdate } from './updates'
+import { runSync } from './cloud'
 import { isWeb, browserKeeps } from './web'
 
 const S = () => useStore.getState()
@@ -20,6 +21,7 @@ export function pickLocalFiles() {
       if (count && isWeb()) navigator.storage?.persist?.().catch(() => {})
       S().toastMsg(count ? `Added ${count} song${count > 1 ? 's' : ''} to Local Files${isWeb() ? '. They stay in this browser only.' : ''}` : 'No audio files found')
       if (count) S().go({ name: 'collection', kind: 'local', id: 'local' })
+      if (count) runSync()   // never throws, never awaited: the import is already done
     } catch (e) { S().toastMsg('Import failed: ' + e.message) }
   }
   input.click()

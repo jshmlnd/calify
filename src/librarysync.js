@@ -64,3 +64,8 @@ export async function runQueue(items, step, shouldStop) {
   }
   return { done, skipped, stopped: null }
 }
+
+export async function sha256Hex(blob) {
+  const d = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}

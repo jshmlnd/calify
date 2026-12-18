@@ -1,11 +1,12 @@
 import { createClient } from '@supabase/supabase-js'
 import { Capacitor } from '@capacitor/core'
 import { Browser } from '@capacitor/browser'
-import { useStore } from './store'
+import { useStore, CLOUD0 } from './store'
 import { codeFrom } from './authcode'
 import { refreshPlan } from './billing'
 import { flushPlays } from './listens'
 import { refreshCollabs } from './collabs'
+import { refreshCloud, runSync } from './cloud'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
 // No env (forks, local builds): social features hide; local playback is unaffected.
@@ -42,7 +43,7 @@ export async function signOut() {
 }
 
 async function setUser(u) {
-  if (!u) return useStore.setState({ user: null, profile: null, planSub: undefined, collabs: [] }), useStore.setState(s => ({ recents: s.recents.filter(r => r.kind !== 'collab'), ctx: s.ctx?.kind === 'collab' ? null : s.ctx }))
+  if (!u) return useStore.setState({ user: null, profile: null, planSub: undefined, collabs: [], cloud: { ...CLOUD0 } }), useStore.setState(s => ({ recents: s.recents.filter(r => r.kind !== 'collab'), ctx: s.ctx?.kind === 'collab' ? null : s.ctx }))
   const m = u.user_metadata || {}
   useStore.setState({ user: { id: u.id, email: u.email, name: m.full_name || m.name || u.email, avatarUrl: m.avatar_url || m.picture || null } })
   // Offline: keep the persisted profile.
@@ -50,8 +51,12 @@ async function setUser(u) {
   if (data) useStore.setState({ profile: data })
   refreshPlan()
   refreshCollabs()
+  syncCloud()
   flushPlays()
 }
+
+// refreshCloud first so runSync sees the terms and the rows already in the cloud
+const syncCloud = () => refreshCloud().catch(() => {}).then(runSync)
 
 export function initAuth() {
   if (!supabase) return
@@ -60,6 +65,8 @@ export function initAuth() {
   window.addEventListener('online', flushPlays)
   window.addEventListener('focus', refreshPlan)   // a finished purchase shows up when the user comes back
   window.addEventListener('focus', refreshCollabs)
+  window.addEventListener('focus', syncCloud)
+  window.addEventListener('online', runSync)
   if (!window.calify && !native && new URLSearchParams(location.search).has('code')) {
     const q = location.search
     history.replaceState(null, '', location.pathname)

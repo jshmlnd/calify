@@ -50,7 +50,7 @@ export async function importFiles(fileList, onProgress) {
   const prev = (await get('localTracks')) || []
   const all = [...prev.filter(p => !added.some(a => a.id === p.id)), ...added]
   await set('localTracks', all)
-  return { tracks: all, art, count: added.length }
+  return { tracks: all, art, count: added.length, ids: added.map(a => a.id) }
 }
 
 export async function removeLocal(id) {

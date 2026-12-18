@@ -8,6 +8,8 @@ const dedupe = (item, list, max) => [item, ...list.filter(x => !(x.kind === item
 
 let toastTimer
 const HOST_ONLY = "This song is on the host's device, so it can't be saved here"
+export const CLOUD0 = { rows: [], terms: undefined, busy: false, stopped: null, done: 0, total: 0 }
+
 export const useStore = create(persist((set, get) => ({
   // ---- library
   name: 'You',
@@ -40,6 +42,8 @@ export const useStore = create(persist((set, get) => ({
   libCollapsed: false, libWidth: 340, libSort: 'recents', libFilter: null,
   pendingPlays: [],       // listens waiting to upload (src/listens.js), persisted
   collabs: [],            // shared playlists [{ id, name, role }] (src/collabs.js), persisted so the Library lists them offline
+  sync: { on: false, wifiOnly: true },   // cloud library sync, per device (src/cloud.js), persisted
+  cloud: { ...CLOUD0 },   // cloud library state; never persisted. terms: undefined = not loaded
   privateSession: false, mini: false, fullscreen: false, npOpen: false, zoom: 1,
   toast: null, menu: null, dialog: null,
   together: null,         // Listen together session (src/together/session.js); never persisted
@@ -115,7 +119,7 @@ export const useStore = create(persist((set, get) => ({
   migrate: (s, v) => { if (v < 2) s = dropAudius(s); if (v < 3) { s = dropSpotify(s); try { localStorage.removeItem('calify.spotify') } catch {} } return s },
   // A Listen together listener's `current` mirrors the host's song (metadata only): persist their own track instead.
   partialize: s => Object.fromEntries(Object.entries({ ...s, current: s.together?.role === 'listener' ? s.together.saved : s.current }).filter(([k, v]) => typeof v !== 'function' && ![
-    'local', 'localArt', 'playing', 'panel', 'nav', 'navI', 'toast', 'menu', 'dialog', 'mini', 'fullscreen', 'npOpen', 'together', 'invite', 'update', 'planSub',
+    'local', 'localArt', 'playing', 'panel', 'nav', 'navI', 'toast', 'menu', 'dialog', 'mini', 'fullscreen', 'npOpen', 'together', 'invite', 'update', 'planSub', 'cloud',
   ].includes(k))),
 }))
 
