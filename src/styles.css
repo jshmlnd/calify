@@ -959,3 +959,8 @@ html.no-motion *:not(.spinner), html.no-motion *::before, html.no-motion *::afte
 .stat-list .set-row { gap: 16px; }
 .stat-n { width: 24px; text-align: right; color: var(--sub); font-variant-numeric: tabular-nums; }
 .stat-plays { color: var(--sub); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Shared playlists */
+.tl-row.gone .tl-title { opacity: .55; }
+.collab-note { margin: 8px 24px 0; padding: 10px 16px; border-radius: 10px; background: var(--hover-2); }
+.coll-body .sub.pad { padding: 8px 24px; }

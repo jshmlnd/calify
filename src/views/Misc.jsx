@@ -13,6 +13,7 @@ import { removeLocal } from '../local'
 import { isWeb } from '../web'
 import { del } from 'idb-keyval'
 import { CaliCat } from '../parts/CaliCat'
+import { CollabDialog, COLLAB_TITLE } from './Collab'
 import { APP_VERSION, CHANGELOG } from '../changelog'
 
 export function LyricsView() {
@@ -174,8 +175,8 @@ export function DialogHost() {
     <AnimatePresence>{dialog && (
     <motion.div key="dialog" className="dialog-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fade} onPointerDown={e => e.target === e.currentTarget && close()}>
       <motion.div className="dialog" role="dialog" aria-modal="true" initial={{ y: 16, scale: .98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 8, scale: .98, transition: fade }} transition={spring}>
-        <header><h2>{dialog.rename ? 'Rename' : dialog === 'keys' ? 'Keyboard shortcuts' : dialog === 'bug' ? 'Report a bug' : 'About Calify'}</h2><button className="icon-btn" aria-label="Close" onClick={close}><Icon name="close" /></button></header>
-        {dialog.rename ? <RenameDialog t={dialog.rename} close={close} /> : dialog === 'bug' ? <BugDialog close={close} /> : dialog === 'keys' ? (
+        <header><h2>{dialog.collab ? COLLAB_TITLE[dialog.collab] : dialog.rename ? 'Rename' : dialog === 'keys' ? 'Keyboard shortcuts' : dialog === 'bug' ? 'Report a bug' : 'About Calify'}</h2><button className="icon-btn" aria-label="Close" onClick={close}><Icon name="close" /></button></header>
+        {dialog.collab ? <CollabDialog d={dialog} close={close} /> : dialog.rename ? <RenameDialog t={dialog.rename} close={close} /> : dialog === 'bug' ? <BugDialog close={close} /> : dialog === 'keys' ? (
           <dl className="keys">{KEYS.filter(([, b]) => !isWeb() || !/Ctrl \+ [NR=]$|Ctrl \+ = /.test(b)).map(([a, b]) => <div key={a}><dt>{a}</dt><dd><kbd>{b}</kbd></dd></div>)}</dl>
         ) : (
           <div className="about">

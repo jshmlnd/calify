@@ -5,14 +5,16 @@ import { Icon } from '../icons'
 import { Art, routeOf, useMobile } from '../ui'
 import { pickLocalFiles } from '../commands'
 import { playItem } from '../player'
+import { isPro } from '../plan'
 
 export function useLibraryItems(sort, q) {
-  const { liked, local, playlists, recents, pinned } = useStore()
+  const { liked, local, playlists, collabs, recents, pinned } = useStore()
   const songs = n => `${n} song${n === 1 ? '' : 's'}`
   let items = [
     { kind: 'liked', id: 'liked', name: 'Liked Songs', sub: songs(liked.length) },
     ...(local.length ? [{ kind: 'local', id: 'local', name: 'Local Files', sub: songs(local.length) }] : []),
     ...playlists.map(p => ({ kind: 'playlist', id: p.id, name: p.name, sub: songs(p.tracks.length), addedAt: p.createdAt })),
+    ...collabs.map(c => ({ kind: 'collab', id: c.id, name: c.name, sub: 'Shared playlist' })),
   ]
   if (q) items = items.filter(i => i.name.toLowerCase().includes(q.toLowerCase()))
   const recentAt = it => recents.find(r => r.kind === it.kind && r.id === it.id)?.at || it.addedAt || 0
@@ -26,14 +28,24 @@ export function useLibraryItems(sort, q) {
 
 export const createMenu = () => [
   { label: 'Playlist', icon: 'note', onClick: () => useStore.getState().createPlaylist() },
+  { label: 'New shared playlist', icon: 'friends', onClick: () => openShared('new') },
+  { label: 'Join a shared playlist', icon: 'friends', onClick: () => openShared('join') },
   { label: 'Import local files', icon: 'file', onClick: pickLocalFiles },
 ]
+
+// Creating needs Pro (the server checks again); joining only needs the code, so its dialog opens for anyone.
+function openShared(mode) {
+  const s = useStore.getState()
+  if (mode === 'new' && !s.user) return s.toastMsg('Sign in to make a shared playlist')
+  if (mode === 'new' && !isPro(s.planSub)) { s.toastMsg('Collaborative playlists are part of Calify Pro.'); return s.go({ name: 'preferences' }) }
+  useStore.setState({ dialog: { collab: mode } })
+}
 
 export function itemMenu(it) {
   const s = useStore.getState()
   const pinned = s.pinned.includes(it.id)
   return [
-    { label: 'Play', icon: 'play', onClick: () => playItem(it) },
+    it.kind !== 'collab' && { label: 'Play', icon: 'play', onClick: () => playItem(it) },   // a shared playlist's songs load on its own screen
     { label: pinned ? 'Unpin' : 'Pin playlist', icon: 'pin', onClick: () => s.togglePin(it.id) },
     it.kind === 'playlist' && { label: 'Delete', icon: 'trash', onClick: () => s.deletePlaylist(it.id) },
   ].filter(Boolean)

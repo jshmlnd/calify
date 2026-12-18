@@ -21,6 +21,7 @@ import { FullScreen, MiniWindow, MobileBack, MobileMini, MobileNav, MobileNowPla
 import { Home, Section } from './views/Home'
 import { Search } from './views/Search'
 import { Collection } from './views/Collection'
+import { Collab } from './views/Collab'
 import { Profile, PublicPlaylist } from './views/Profile'
 import { People } from './views/People'
 import { AnimatePresence, motion as m, Layer, fade } from './motion'
@@ -49,7 +50,7 @@ function View() {
   const r = useRoute()
   switch (r.name) {
     case 'search': return <Search q={r.q} />
-    case 'collection': return <Collection key={r.kind + r.id} kind={r.kind} id={r.id} />
+    case 'collection': return r.kind === 'collab' ? <Collab key={r.id} id={r.id} /> : <Collection key={r.kind + r.id} kind={r.kind} id={r.id} />
     case 'lyrics': return <LyricsView />
     case 'whatsnew': return <WhatsNew />
     case 'settings': return <Settings />

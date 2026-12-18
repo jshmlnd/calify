@@ -5,6 +5,9 @@ import { CoatArt } from './parts/Coat'
 import { AnimatePresence, motion, fade, spring } from './motion'
 import { playContext, playItem, addToQueue, toggle } from './player'
 import { removeLocalTrack, editLocalCover } from './commands'
+import { isPro } from './plan'
+import { canEdit } from './collab'
+import { addToCollab } from './collabs'
 
 export const fmt = s => {
   if (!Number.isFinite(s) || s < 0) s = 0
@@ -46,7 +49,7 @@ export function Art({ item, track, size, round, className = '' }) {
   const kind = item?.kind
   const style = size ? { width: size, height: size } : undefined
   const cls = `art ${round ? 'round ' : ''}${className}`
-  const glyph = { liked: 'heart', local: 'file', history: 'clock', playlist: null }[kind]
+  const glyph = { liked: 'heart', local: 'file', history: 'clock', collab: 'friends', playlist: null }[kind]
   if (glyph !== undefined) return <CoatArt seed={kind + ':' + item.id} className={cls} style={style}>{glyph && <i><Icon name={glyph} size="60%" /></i>}</CoatArt>
   const src = song ? localArt : item?.art
   if (src) return <img className={cls} style={style} src={src} alt="" loading="lazy" draggable="false" />
@@ -148,6 +151,9 @@ export function trackMenu(t, { playlistId } = {}) {
       { label: 'New playlist', icon: 'plus', onClick: () => s.createPlaylist([t]) },
       ...(s.playlists.length ? ['-'] : []),
       ...s.playlists.map(p => ({ label: p.name, onClick: () => s.addToPlaylist(p.id, [t]) })),
+      // Shared playlists: only while Pro is active (the server checks again), never a Listen together song.
+      ...(s.collabs.length && !t.fromHost && canEdit({ member: true, pro: isPro(s.planSub) }) ? ['-', ...s.collabs.map(c => ({ label: c.name, icon: 'friends',
+        onClick: () => addToCollab(c.id, [t]).then(({ added }) => s.toastMsg(added ? `Added to ${c.name}` : `Already in ${c.name}`), e => s.toastMsg(e.message)) }))] : []),
     ] },
     playlistId && { label: 'Remove from this playlist', icon: 'trash', onClick: () => s.removeFromPlaylist(playlistId, t.id) },
     { label: liked ? 'Remove from your Liked Songs' : 'Save to your Liked Songs', icon: liked ? 'check' : 'addCircle', onClick: () => s.toggleLike(t) },
