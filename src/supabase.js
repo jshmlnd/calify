@@ -7,6 +7,7 @@ import { refreshPlan } from './billing'
 import { flushPlays } from './listens'
 import { refreshCollabs } from './collabs'
 import { refreshCloud, runSync } from './cloud'
+import { TAKEDOWN_EMAIL } from './terms'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
 // No env (forks, local builds): social features hide; local playback is unaffected.
@@ -49,14 +50,19 @@ async function setUser(u) {
   // Offline: keep the persisted profile.
   const { data } = await supabase.from('profiles').select('*').eq('id', u.id).maybeSingle()
   if (data) useStore.setState({ profile: data })
-  refreshPlan()
+  const plan = refreshPlan()
   refreshCollabs()
-  syncCloud()
+  syncCloud(plan)
   flushPlays()
 }
 
-// refreshCloud first so runSync sees the terms and the rows already in the cloud
-const syncCloud = () => refreshCloud().catch(() => {}).then(runSync)
+// Plan and cloud rows first (planSub is not persisted), so runSync sees Pro, the terms and what is already in the cloud.
+// `plan` is a refreshPlan already under way to wait for (none on focus: the plan is already known and refreshed separately).
+async function syncCloud(plan) {
+  if (!TAKEDOWN_EMAIL) return
+  await Promise.all([plan, refreshCloud()].map(p => Promise.resolve(p).catch(() => {})))
+  runSync()
+}
 
 export function initAuth() {
   if (!supabase) return
@@ -65,7 +71,7 @@ export function initAuth() {
   window.addEventListener('online', flushPlays)
   window.addEventListener('focus', refreshPlan)   // a finished purchase shows up when the user comes back
   window.addEventListener('focus', refreshCollabs)
-  window.addEventListener('focus', syncCloud)
+  window.addEventListener('focus', () => syncCloud())
   window.addEventListener('online', runSync)
   if (!window.calify && !native && new URLSearchParams(location.search).has('code')) {
     const q = location.search

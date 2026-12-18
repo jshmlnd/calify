@@ -39,7 +39,7 @@ function LibrarySync() {
     set({ sync: { ...cur, on: true } }); runSync()
   }
   const android = Capacitor.getPlatform() === 'android'
-  const status = cloud.busy ? `Uploading ${cloud.done} of ${cloud.total}`
+  const status = cloud.busy ? (cloud.total ? `Uploading ${cloud.done} of ${cloud.total}` : 'Preparing…')
     : cloud.stopped === 'paused' ? (sync.wifiOnly && android ? 'Waiting for Wi-Fi' : 'Paused')
     : cloud.stopped ? errorText(cloud.stopped) : 'Up to date'
   return (

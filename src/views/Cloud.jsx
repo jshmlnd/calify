@@ -58,7 +58,7 @@ export function Cloud() {
         </div>
       </header>
       <div className="deck on-patch">
-        <button className="deck-btn solid" disabled={!missing.length || all} onClick={downloadAll}>{all ? 'Downloading…' : `Download all missing (${missing.length})`}</button>
+        <button className="deck-btn solid" disabled={!missing.length || all || busy.size > 0} onClick={downloadAll}>{all ? 'Downloading…' : `Download all missing (${missing.length})`}</button>
       </div>
       <div className="coll-body">
         {!rows.length && <div className="empty"><Icon name="file" size={48} /><h2>No songs in the cloud yet</h2><p>Turn on "Sync my library" in Preferences to copy your imported songs here.</p></div>}
@@ -73,7 +73,7 @@ export function Cloud() {
               </span>
               <span className="tl-dur">
                 {gone.has(r.id)
-                  ? <button className="outline-btn sm" disabled={busy.has(r.id)} onClick={() => one(r)}>{busy.has(r.id) ? 'Downloading…' : 'Download'}</button>
+                  ? <button className="outline-btn sm" disabled={all || busy.size > 0} onClick={() => one(r)}>{busy.has(r.id) ? 'Downloading…' : 'Download'}</button>
                   : <span className="d">On this device</span>}
                 <button className="icon-btn tl-more" aria-label="More options" onClick={e => rowMenu(e, r)}><Icon name="dots" size={16} /></button>
               </span>

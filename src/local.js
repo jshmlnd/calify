@@ -32,6 +32,7 @@ export async function importFiles(fileList, onProgress) {
     const lyric = c.lyrics?.[0]
     const lrcFile = lrcs.get(base(f.name))
     await set('file:' + id, f)
+    await del('sha:' + id)   // a new file under an old id must not reuse the old hash
     if (pic) {
       const b = new Blob([pic.data], { type: pic.format })
       await set('art:' + id, b)
