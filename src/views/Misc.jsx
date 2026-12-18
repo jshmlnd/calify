@@ -15,6 +15,8 @@ import { del } from 'idb-keyval'
 import { CaliCat } from '../parts/CaliCat'
 import { CollabDialog, COLLAB_TITLE } from './Collab'
 import { APP_VERSION, CHANGELOG } from '../changelog'
+import { TERMS, TAKEDOWN_EMAIL } from '../terms'
+import { acceptTerms, runSync } from '../cloud'
 
 export function LyricsView() {
   const current = useStore(s => s.current)
@@ -158,6 +160,28 @@ function BugDialog({ close }) {
   )
 }
 
+function TermsDialog({ close }) {
+  const [busy, setBusy] = useState(false), [err, setErr] = useState('')
+  const agree = async () => {
+    setBusy(true); setErr('')
+    try { await acceptTerms() } catch (x) { setErr(x.message); setBusy(false); return }
+    useStore.setState(s => ({ sync: { ...s.sync, on: true } }))
+    close()
+    runSync()
+  }
+  return (
+    <div className="about">
+      {TERMS.map(p => <p key={p}>{p}</p>)}
+      <p className="sub">Takedown requests: <a href={`mailto:${TAKEDOWN_EMAIL}`}>{TAKEDOWN_EMAIL}</a></p>
+      {err && <p className="sub" role="alert">{err}</p>}
+      <span className="set-btns right">
+        <button className="outline-btn sm" onClick={close}>Cancel</button>
+        <button className="white-btn" disabled={busy} onClick={agree}>I agree</button>
+      </span>
+    </div>
+  )
+}
+
 function RenameDialog({ t, close }) {
   const [title, setTitle] = useState(t.title)
   return (
@@ -175,8 +199,8 @@ export function DialogHost() {
     <AnimatePresence>{dialog && (
     <motion.div key="dialog" className="dialog-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fade} onPointerDown={e => e.target === e.currentTarget && close()}>
       <motion.div className="dialog" role="dialog" aria-modal="true" initial={{ y: 16, scale: .98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 8, scale: .98, transition: fade }} transition={spring}>
-        <header><h2>{dialog.collab ? COLLAB_TITLE[dialog.collab] : dialog.rename ? 'Rename' : dialog === 'keys' ? 'Keyboard shortcuts' : dialog === 'bug' ? 'Report a bug' : 'About Calify'}</h2><button className="icon-btn" aria-label="Close" onClick={close}><Icon name="close" /></button></header>
-        {dialog.collab ? <CollabDialog d={dialog} close={close} /> : dialog.rename ? <RenameDialog t={dialog.rename} close={close} /> : dialog === 'bug' ? <BugDialog close={close} /> : dialog === 'keys' ? (
+        <header><h2>{dialog.collab ? COLLAB_TITLE[dialog.collab] : dialog.rename ? 'Rename' : dialog.terms ? 'Cloud library terms' : dialog === 'keys' ? 'Keyboard shortcuts' : dialog === 'bug' ? 'Report a bug' : 'About Calify'}</h2><button className="icon-btn" aria-label="Close" onClick={close}><Icon name="close" /></button></header>
+        {dialog.collab ? <CollabDialog d={dialog} close={close} /> : dialog.rename ? <RenameDialog t={dialog.rename} close={close} /> : dialog.terms ? <TermsDialog close={close} /> : dialog === 'bug' ? <BugDialog close={close} /> : dialog === 'keys' ? (
           <dl className="keys">{KEYS.filter(([, b]) => !isWeb() || !/Ctrl \+ [NR=]$|Ctrl \+ = /.test(b)).map(([a, b]) => <div key={a}><dt>{a}</dt><dd><kbd>{b}</kbd></dd></div>)}</dl>
         ) : (
           <div className="about">

@@ -7,6 +7,10 @@ import { effectiveTheme } from '../theme'
 import { Toggle } from './Misc'
 import { isPro } from '../plan'
 import { CHECKOUT, openCheckout, openPortal } from '../billing'
+import { Capacitor } from '@capacitor/core'
+import { TAKEDOWN_EMAIL } from '../terms'
+import { refreshCloud, runSync } from '../cloud'
+import { lapse, usedBytes, fmtBytes, QUOTA, errorText } from '../librarysync'
 
 const set = useStore.setState
 
@@ -17,7 +21,39 @@ const Range = ({ label, value, max, onChange, text }) => (
   <span className="set-range"><Slider label={label} value={value} max={max} onChange={onChange} /><b>{text}</b></span>
 )
 
-const PRO_PERKS = ['Listen together rooms of 5', 'Your library synced across devices (coming soon)', 'Collaborative playlists', 'Listening stats']
+const PRO_PERKS = ['Listen together rooms of 5', 'Your music library synced across your devices', 'Collaborative playlists', 'Listening stats']
+
+function LibrarySync() {
+  const { user, planSub, sync, cloud } = useStore()
+  useEffect(() => { if (user && TAKEDOWN_EMAIL) refreshCloud() }, [user?.id])
+  const lap = lapse(planSub, Date.now()), pro = isPro(planSub)
+  if (!user || !TAKEDOWN_EMAIL || !(pro || lap.state === 'grace')) return null
+  const used = usedBytes(cloud.rows)
+  const toggle = async () => {
+    if (sync.on) return set({ sync: { ...sync, on: false } })
+    if (cloud.terms === undefined) await refreshCloud()   // not loaded yet: don't show the dialog as if declined
+    const t = useStore.getState().cloud.terms
+    if (t === false) return set({ dialog: { terms: true } })
+    if (t) { set({ sync: { ...sync, on: true } }); runSync() }
+  }
+  const status = cloud.busy ? `Uploading ${cloud.done} of ${cloud.total}` : cloud.stopped && cloud.stopped !== 'paused' ? errorText(cloud.stopped) : 'Up to date'
+  return (
+    <section>
+      <h2>Library sync</h2>
+      {pro
+        ? <Row label="Sync my library" hint="Copies the songs you import to your cloud library."><Toggle label="Sync my library" on={sync.on} onClick={toggle} /></Row>
+        : <p className="sub">Your Pro ended. Your cloud files stay for {lap.daysLeft} more day{lap.daysLeft === 1 ? '' : 's'}, then they're deleted.</p>}
+      <Row label="Cloud storage" hint={`${fmtBytes(used)} of ${fmtBytes(QUOTA)}`}>
+        <progress className="usage" aria-label="Cloud storage used" value={used} max={QUOTA} />
+      </Row>
+      {pro && Capacitor.getPlatform() === 'android' && <Row label="Wi-Fi only" hint="Upload only on Wi-Fi.">
+        <Toggle label="Wi-Fi only" on={sync.wifiOnly} onClick={() => set({ sync: { ...sync, wifiOnly: !sync.wifiOnly } })} />
+      </Row>}
+      {pro && sync.on && <Row label="Status"><span className="sub">{status}</span></Row>}
+      <Row label="Cloud library"><button className="outline-btn sm" onClick={() => useStore.getState().go({ name: 'cloud' })}>Open cloud library</button></Row>
+    </section>
+  )
+}
 
 function Pro() {
   const planSub = useStore(s => s.planSub), signedIn = useStore(s => !!s.user)
@@ -73,6 +109,7 @@ export function Preferences() {
         </Row>}
       </section>
       <Pro />
+      <LibrarySync />
       {canFx && <Equalizer />}
       {window.calify?.prefs && <WindowPrefs />}
       <div className="view-foot" />

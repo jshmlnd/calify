@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { lapse } from './librarysync'
 import { applyTheme, effectiveTheme } from './theme'
 import { Preferences } from './views/Preferences'
 import { Stats } from './views/Stats'
@@ -75,6 +76,20 @@ function UpdateBar() {
       <span>Calify {u.version} is {desk ? 'ready' : 'available'}</span>
       <button className="outline-btn sm" onClick={() => useStore.setState({ update: null })}>Later</button>
       <button className="white-btn" onClick={() => desk ? window.calify.updates.install() : installAndroid(u)}>{desk ? 'Restart to update' : 'Update'}</button>
+    </div>
+  )
+}
+
+// Pro ended, files still in the cloud: say how long they stay. Dismissed until the app restarts.
+function LapseNotice() {
+  const [hidden, setHidden] = useState(false)
+  const planSub = useStore(s => s.planSub), files = useStore(s => s.cloud.rows.length), signedIn = useStore(s => !!s.user)
+  const lap = lapse(planSub, Date.now())
+  if (hidden || !signedIn || lap.state !== 'grace' || !files) return null
+  return (
+    <div className="update-bar" role="status">
+      <span>Calify Pro ended. Your cloud files stay for {lap.daysLeft} more day{lap.daysLeft === 1 ? '' : 's'}, then they're deleted.</span>
+      <button className="outline-btn sm" onClick={() => setHidden(true)}>Dismiss</button>
     </div>
   )
 }
@@ -162,7 +177,7 @@ export default function App() {
       <MobileNav />
       <MobileNowPlaying />
       <AnimatePresence>{panel && <Layer key="panel" className="m-panel"><RightPanel /></Layer>}</AnimatePresence>
-      <MenuHost /><Toast /><DialogHost /><InvitePrompt /><UpdateBar />
+      <MenuHost /><Toast /><DialogHost /><InvitePrompt /><UpdateBar /><LapseNotice />
     </div>
   )
 
@@ -177,7 +192,7 @@ export default function App() {
       </div>
       <PlayerBar />
       {fullscreen && <FullScreen />}
-      <MenuHost /><Toast /><DialogHost /><InvitePrompt /><UpdateBar />
+      <MenuHost /><Toast /><DialogHost /><InvitePrompt /><UpdateBar /><LapseNotice />
     </div>
   )
 }
