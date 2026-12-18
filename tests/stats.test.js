@@ -70,7 +70,13 @@ test('playRow keeps track_key within the 500-char database limit', () => {
   assert.ok(r.track_key.length <= 500)
   assert.ok(r.title.length <= 200 && r.artist.length <= 200)
   // short values keep the same key as before
-  assert.equal(playRow({ title: ' Hello ', artist: 'ADELE' }, 30, 0, 'u').track_key, 'hello\u0000adele')
+  assert.equal(playRow({ title: ' Hello ', artist: 'ADELE' }, 30, 0, 'u').track_key, 'hello\u001fadele')
+})
+
+test('playRow never sends a NUL character (Postgres text rejects it, error 22P05)', () => {
+  const r = playRow({ title: 'a\u0000b', artist: 'c\u0000d', album: 'e\u0000f' }, 30, 0, 'u')
+  for (const v of [r.track_key, r.title, r.artist, r.album]) assert.ok(!v.includes('\u0000'), JSON.stringify(v))
+  assert.equal(r.track_key, 'ab\u001fcd')
 })
 
 test('pendingFor', () => {

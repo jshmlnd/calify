@@ -15,10 +15,12 @@ export function listenStep(s, t, duration) {
   return { last: t, secs, done: s.done || fired, fired }
 }
 
+// Postgres text can't hold NUL (the whole insert fails with 22P05), so strip it and join with the unit separator instead.
+const clean = (v) => String(v ?? '').replace(/\u0000/g, '')
 export const trackKey = (t) =>
-  `${String(t.title ?? '').trim().toLowerCase()}\u0000${String(t.artist ?? '').trim().toLowerCase()}`
+  `${clean(t.title).trim().toLowerCase()}\u001f${clean(t.artist).trim().toLowerCase()}`
 
-const cut = (v) => String(v ?? '').slice(0, 200)
+const cut = (v) => clean(v).slice(0, 200)
 
 export const playRow = (t, secs, at, uid) => ({
   uid,
