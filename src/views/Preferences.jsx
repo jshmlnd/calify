@@ -17,7 +17,7 @@ const Range = ({ label, value, max, onChange, text }) => (
   <span className="set-range"><Slider label={label} value={value} max={max} onChange={onChange} /><b>{text}</b></span>
 )
 
-const PRO_PERKS = ['Listen together rooms of 5', 'Your library synced across devices (coming soon)', 'Collaborative playlists (coming soon)', 'Listening stats (coming soon)']
+const PRO_PERKS = ['Listen together rooms of 5', 'Your library synced across devices (coming soon)', 'Collaborative playlists', 'Listening stats']
 
 function Pro() {
   const planSub = useStore(s => s.planSub), signedIn = useStore(s => !!s.user)

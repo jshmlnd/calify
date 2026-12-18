@@ -103,3 +103,14 @@ The first implementation plan covers phase 1 only.
 - Offline plays wait in a persisted queue of 500 and upload later.
 - Out-of-range plays (more than 5 minutes ahead, or older than 60 days) are skipped by the database, not rewritten.
 - `my_stats` is the only way to read plays, and it is Pro-gated on the server.
+
+## Phase 3 collaborative playlists decisions
+
+- Joining is by invite code: 10 hex characters shown as XXXXX-XXXXX. The owner can see and reset it; resetting keeps existing members.
+- Members see changes by polling: on open, on window focus and every 20 seconds while open. Realtime push and link-based joining are left for later.
+- One row per song: the same lower-cased title and artist can be in a playlist once. Songs stay in the order added; no reordering.
+- Limits: 10 members (the owner counts) and 500 songs.
+- Only the owner renames or deletes. A song's adder or the owner can remove it. The owner can't leave; they delete instead.
+- A member whose Pro lapsed keeps read access and can't add, remove or join.
+- All rules are enforced on the server; the app only hides buttons.
+- Only titles and artists are shared, never audio. A song a member doesn't own shows "not in your library" and is skipped when playing.
