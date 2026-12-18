@@ -1,6 +1,7 @@
 // Collaborative playlists: thin Supabase calls. The rules (and error text) live in collab.js; the database re-checks Pro on every write.
 import { supabase } from './supabase'
 import { useStore } from './store'
+import { isPro } from './plan'
 import { collabRow, collabError, normalizeCode, cleanName } from './collab'
 
 const fail = err => { throw new Error(collabError(err)) }
@@ -77,5 +78,10 @@ export async function addToCollab(id, tracks) {
 export async function removeFromCollab(id, trackKey) {
   // The delete policy silently deletes nothing when the caller isn't allowed, so an empty result means refused.
   const data = await mutate(() => supabase.from('collab_tracks').delete().eq('playlist_id', id).eq('track_key', trackKey).select('id'))
-  if (!data.length) fail({ code: '42501' })
+  if (!data.length) {
+    // Refused for a lapsed plan, or the song is simply gone already (someone else removed it).
+    const { planSub } = useStore.getState()
+    if (planSub !== undefined && !isPro(planSub)) fail({ code: '42501' })
+    throw new Error('That song is already gone.')
+  }
 }

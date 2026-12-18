@@ -95,6 +95,9 @@ create policy "collab_tracks: adder or owner removes" on public.collab_tracks fo
 -- 500 songs per playlist. The row lock on the playlist serializes concurrent inserts.
 create function public.collab_tracks_cap() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
+  if not public.is_collab_member(new.playlist_id, (select auth.uid())) then
+    raise exception 'You''re no longer in this playlist.' using errcode = 'P0001', hint = 'gone';
+  end if;
   -- Runs before RLS: refuse non-members and non-Pro first, so they get hint pro and never take the lock or see the cap.
   if not public.collab_can_add(new.playlist_id) then
     raise exception 'Collaborative playlists are part of Calify Pro.' using errcode = 'P0001', hint = 'pro';

@@ -1,11 +1,9 @@
 // Pure collaborative-playlist rules. Imports only stats.js so node can test it.
-import { trackKey, clean } from './stats.js'
+import { trackKey, clean, cut } from './stats.js'
 
 export const COLLAB_MEMBERS = 10
 export const COLLAB_TRACKS = 500
 export const POLL_MS = 20000
-
-const cut = (v) => clean(v).slice(0, 200)
 
 export const cleanName = (n) => clean(n).trim().slice(0, 80)
 
@@ -24,7 +22,7 @@ export function collabRow(t) {
 export function matchTracks(rows, library) {
   const byKey = new Map()
   for (const t of library) {
-    const k = trackKey(t)
+    const k = collabRow(t).track_key   // same cut as the stored row, so long titles still match
     if (!byKey.has(k)) byKey.set(k, t)
   }
   return rows.map((r) => ({ ...r, id: 'collab:' + r.track_key, match: byKey.get(r.track_key) ?? null }))

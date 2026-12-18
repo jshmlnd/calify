@@ -72,3 +72,17 @@ test('cleanName', () => {
   assert.equal(cleanName(' \u0000 '), '')
   assert.equal(cleanName(null), '')
 })
+
+const LONE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/
+test('collabRow never leaves half an emoji and keeps key within 401 code points', () => {
+  const t = { title: 'a'.repeat(199) + '😀😀', artist: '😀'.repeat(250), album: 'b'.repeat(199) + '😀x', duration: 1 }
+  const r = collabRow(t)
+  for (const v of [r.title, r.artist, r.album, r.track_key]) assert.ok(!LONE.test(v))
+  assert.ok(Array.from(r.track_key).length <= 401)
+})
+
+test('a title longer than 200 characters matches its own row', () => {
+  const t = { id: 'x', title: 'T'.repeat(300), artist: 'A', duration: 1 }
+  const [m] = matchTracks([{ ...collabRow(t) }], [t])
+  assert.equal(m.match, t)
+})

@@ -95,3 +95,9 @@ test('capPending keeps the newest', () => {
   assert.equal(c.length, MAX_PENDING)
   assert.equal(c[0], 1)
 })
+
+test('playRow never leaves half an emoji', async () => {
+  const { playRow } = await import('../src/stats.js')
+  const r = playRow({ title: 'a'.repeat(199) + '😀😀', artist: 'x', album: 'b'.repeat(199) + '😀' }, 30, 0, 'u')
+  for (const v of [r.title, r.artist, r.album]) assert.ok(!/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(v))
+})

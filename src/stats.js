@@ -20,7 +20,8 @@ export const clean = (v) => String(v ?? '').replace(/\u0000/g, '')
 export const trackKey = (t) =>
   `${clean(t.title).trim().toLowerCase()}\u001f${clean(t.artist).trim().toLowerCase()}`
 
-const cut = (v) => clean(v).slice(0, 200)
+// By code points: a UTF-16 cut can leave half an emoji, which Postgres rejects.
+export const cut = (v) => Array.from(clean(v)).slice(0, 200).join('')
 
 export const playRow = (t, secs, at, uid) => ({
   uid,

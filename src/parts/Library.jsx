@@ -6,6 +6,7 @@ import { Art, routeOf, useMobile } from '../ui'
 import { pickLocalFiles } from '../commands'
 import { playItem } from '../player'
 import { isPro } from '../plan'
+import { CHECKOUT } from '../billing'
 
 export function useLibraryItems(sort, q) {
   const { liked, local, playlists, collabs, recents, pinned } = useStore()
@@ -26,10 +27,13 @@ export function useLibraryItems(sort, q) {
   return items.sort((a, b) => (pinned.includes(b.id) - pinned.includes(a.id)) || by(a, b))
 }
 
+// Without a checkout there is no way to get Pro, so shared playlists stay out of the menu (unless already Pro).
 export const createMenu = () => [
   { label: 'Playlist', icon: 'note', onClick: () => useStore.getState().createPlaylist() },
-  { label: 'New shared playlist', icon: 'friends', onClick: () => openShared('new') },
-  { label: 'Join a shared playlist', icon: 'friends', onClick: () => openShared('join') },
+  ...(CHECKOUT || isPro(useStore.getState().planSub) ? [
+    { label: 'New shared playlist', icon: 'friends', onClick: () => openShared('new') },
+    { label: 'Join a shared playlist', icon: 'friends', onClick: () => openShared('join') },
+  ] : []),
   { label: 'Import local files', icon: 'file', onClick: pickLocalFiles },
 ]
 
@@ -38,7 +42,7 @@ function openShared(mode) {
   const s = useStore.getState()
   if (mode === 'new' && !s.user) return s.toastMsg('Sign in to make a shared playlist')
   if (mode === 'new' && s.planSub === undefined) return s.toastMsg('Checking your plan… try again in a moment.')
-  if (mode === 'new' && !isPro(s.planSub)) { s.toastMsg('Collaborative playlists are part of Calify Pro.'); return s.go({ name: 'preferences' }) }
+  if (mode === 'new' && !isPro(s.planSub)) { s.toastMsg('Collaborative playlists are part of Calify Pro.'); return CHECKOUT && s.go({ name: 'preferences' }) }
   useStore.setState({ dialog: { collab: mode } })
 }
 

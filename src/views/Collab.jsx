@@ -7,7 +7,7 @@ import { playContext, setShuffle, toggle } from '../player'
 import { isPro } from '../plan'
 import { CHECKOUT, openCheckout } from '../billing'
 import { matchTracks, playable, canEdit, formatCode, normalizeCode, collabError, POLL_MS } from '../collab'
-import { loadCollab, createCollab, joinCollab, renameCollab, deleteCollab, leaveCollab, removeMember, inviteCode, resetInviteCode, removeFromCollab } from '../collabs'
+import { refreshCollabs, loadCollab, createCollab, joinCollab, renameCollab, deleteCollab, leaveCollab, removeMember, inviteCode, resetInviteCode, removeFromCollab } from '../collabs'
 
 const GONE = collabError({ hint: 'gone' })
 const toast = m => useStore.getState().toastMsg(m)
@@ -19,14 +19,16 @@ export function Collab({ id }) {
   const { user, planSub, local, liked, playlists, current, playing, ctx } = useStore()
   const listed = useStore(s => s.collabs.find(c => c.id === id))
   const mobile = useMobile()
+  const listedName = useRef()
+  listedName.current = listed?.name
   const tok = useRef(null)   // one per mounted id: answers from an older screen are ignored
 
   const load = useCallback(() => {
     const t = tok.current
-    return loadCollab(id).then(d => { if (tok.current === t) { setData(d); setErr('') } }, e => {
+    return loadCollab(id).then(d => { if (tok.current === t) { setData(d); setErr(''); if (d.playlist.name !== listedName.current) refreshCollabs() } }, e => {
       if (tok.current !== t) return
       setErr(e.message)
-      if (e.message === GONE) setData(null)   // otherwise a failed refresh keeps what's on screen
+      if (e.message === GONE) { setData(null); refreshCollabs() }   // otherwise a failed refresh keeps what's on screen
     })
   }, [id])
 
@@ -49,7 +51,7 @@ export function Collab({ id }) {
   const owner = data.playlist.owner === user?.id
   const pro = isPro(planSub)
   const editable = canEdit({ member: true, pro })
-  const name = listed?.name ?? data.playlist.name
+  const name = data.playlist.name
   const item = { kind: 'collab', id, name, sub: 'Shared playlist' }
   const isCtx = ctx?.kind === 'collab' && ctx.id === id
   const active = isCtx && playing
@@ -58,7 +60,7 @@ export function Collab({ id }) {
   const leave = () => go({ name: 'home' })
 
   const menu = e => openMenu(e, [
-    { label: 'Copy invite code', icon: 'share', onClick: async () => {
+    owner && { label: 'Copy invite code', icon: 'share', onClick: async () => {
       let text
       try { text = formatCode(await inviteCode(id)) } catch (x) { return toast(x.message) }
       try { await navigator.clipboard.writeText(text); toast('Invite code copied') } catch { toast(`Couldn't copy. The code is ${text}.`) }
