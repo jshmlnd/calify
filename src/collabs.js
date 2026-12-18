@@ -1,19 +1,21 @@
 // Collaborative playlists: thin Supabase calls. The rules (and error text) live in collab.js; the database re-checks Pro on every write.
 import { supabase } from './supabase'
 import { useStore } from './store'
-import { collabRow, collabError, normalizeCode } from './collab'
+import { collabRow, collabError, normalizeCode, cleanName } from './collab'
 
 const fail = err => { throw new Error(collabError(err)) }
 const need = () => { if (!supabase || !useStore.getState().user) fail({}) }
 
+let seq = 0
 export async function refreshCollabs() {
   const { user } = useStore.getState()
+  const mine = ++seq
   if (!supabase || !user) return useStore.setState({ collabs: [] })
   const { data, error } = await supabase.from('collab_members').select('playlist_id, collab_playlists(id, name, owner)').eq('user_id', user.id)
-  if (error) return   // offline: keep what we have
-  useStore.setState({
-    collabs: data.filter(r => r.collab_playlists).map(({ collab_playlists: p }) => ({ id: p.id, name: p.name, role: p.owner === user.id ? 'owner' : 'member' })),
-  })
+  // Offline keeps what we have; a newer refresh or a different user means this answer is stale.
+  if (error || mine !== seq || useStore.getState().user?.id !== user.id) return
+  const collabs = data.filter(r => r.collab_playlists).map(({ collab_playlists: p }) => ({ id: p.id, name: p.name, role: p.owner === user.id ? 'owner' : 'member' }))
+  if (JSON.stringify(collabs) !== JSON.stringify(useStore.getState().collabs)) useStore.setState({ collabs })
 }
 
 export async function loadCollab(id) {
@@ -25,7 +27,7 @@ export async function loadCollab(id) {
   ])
   const err = p.error || m.error || t.error
   if (err) fail(err)
-  if (!p.data) fail({})   // not a member any more
+  if (!p.data) fail({ hint: 'gone' })   // removed, or deleted
   return { playlist: p.data, tracks: t.data, members: m.data.map(r => ({ user_id: r.user_id, name: r.profiles?.name ?? '' })) }
 }
 
@@ -39,13 +41,14 @@ async function mutate(run) {
 }
 const rpc = (fn, args) => mutate(() => supabase.rpc(fn, args))
 
-export const createCollab = name => rpc('create_collab', { p_name: name })
+const nameOf = n => { const c = cleanName(n); if (!c) fail({ hint: 'name' }); return c }
+export const createCollab = async name => rpc('create_collab', { p_name: nameOf(name) })
 export function joinCollab(codeText) {
   const code = normalizeCode(codeText)
   if (!code) fail({ hint: 'code' })
   return rpc('join_collab', { p_code: code })
 }
-export const renameCollab = (id, name) => rpc('rename_collab', { p_id: id, p_name: name })
+export const renameCollab = async (id, name) => rpc('rename_collab', { p_id: id, p_name: nameOf(name) })
 export const deleteCollab = id => rpc('delete_collab', { p_id: id })
 export const leaveCollab = id => rpc('leave_collab', { p_id: id })
 export const removeMember = (id, userId) => rpc('remove_collab_member', { p_id: id, p_uid: userId })

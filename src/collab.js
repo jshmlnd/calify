@@ -7,6 +7,8 @@ export const POLL_MS = 20000
 
 const cut = (v) => clean(v).slice(0, 200)
 
+export const cleanName = (n) => clean(n).trim().slice(0, 80)
+
 export function collabRow(t) {
   const title = cut(t.title), artist = cut(t.artist)
   const d = Math.round(Number(t.duration))
@@ -45,6 +47,8 @@ const HINTS = {
   code: "That invite code didn't work.",
   limit: 'This playlist has reached 500 songs.',
   owner: 'Only the owner can do that.',
+  name: 'Give the playlist a name.',
+  gone: "You're no longer in this playlist.",
 }
 
 export const collabError = (err) =>

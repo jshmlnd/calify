@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   COLLAB_MEMBERS, COLLAB_TRACKS, POLL_MS, collabRow, matchTracks, playable,
-  canEdit, normalizeCode, formatCode, collabError,
+  canEdit, normalizeCode, formatCode, collabError, cleanName,
 } from '../src/collab.js'
 
 test('constants', () => {
@@ -59,7 +59,16 @@ test('collabError', () => {
   assert.equal(collabError({ hint: 'code' }), "That invite code didn't work.")
   assert.equal(collabError({ hint: 'limit' }), 'This playlist has reached 500 songs.')
   assert.equal(collabError({ hint: 'owner' }), 'Only the owner can do that.')
+  assert.equal(collabError({ hint: 'name' }), 'Give the playlist a name.')
+  assert.equal(collabError({ hint: 'gone' }), "You're no longer in this playlist.")
   assert.equal(collabError({ code: '23505' }), 'Already in this playlist.')
   assert.equal(collabError({ code: '42501' }), 'Collaborative playlists are part of Calify Pro.')   // write refused by RLS
   for (const v of [null, undefined, {}]) assert.equal(collabError(v), fb)
+})
+
+test('cleanName', () => {
+  assert.equal(cleanName('  Road\u0000 trip '), 'Road trip')
+  assert.equal(cleanName('x'.repeat(100)).length, 80)
+  assert.equal(cleanName(' \u0000 '), '')
+  assert.equal(cleanName(null), '')
 })
