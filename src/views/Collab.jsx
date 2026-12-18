@@ -116,7 +116,7 @@ export function Collab({ id }) {
               <span className="tl-title">
                 <span className="tl-art">
                   <TrackArt track={r.match ?? r} />
-                  {r.match && <button className="tl-play" aria-label={`Play ${r.title}`} onClick={() => play(r)}><Icon name="play" size={16} /></button>}
+                  {r.match && !mobile && <button className="tl-play" aria-label={`Play ${r.title}`} onClick={e => { e.stopPropagation(); play(r) }}><Icon name="play" size={16} /></button>}
                 </span>
                 <span className="tl-text">
                   <span className="tl-name">{r.title}</span>
