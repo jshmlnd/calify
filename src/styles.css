@@ -950,3 +950,12 @@ html.no-motion *:not(.spinner), html.no-motion *::before, html.no-motion *::afte
 
 /* The floating back button gets its own row so it never sits over a page title */
 .app:has(> .m-back) .m-main { padding-top: calc(var(--safe-top) + 56px); }
+
+/* Listening stats */
+.settings > .set-btns { flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.stat-sum { color: var(--sub); margin: 0 0 24px; }
+.stat-sum b { color: var(--text); font-size: 24px; }
+.stat-list { list-style: none; margin: 0; padding: 0; }
+.stat-list .set-row { gap: 16px; }
+.stat-n { width: 24px; text-align: right; color: var(--sub); font-variant-numeric: tabular-nums; }
+.stat-plays { color: var(--sub); white-space: nowrap; font-variant-numeric: tabular-nums; }

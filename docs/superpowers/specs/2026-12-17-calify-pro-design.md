@@ -93,3 +93,13 @@ The first implementation plan covers phase 1 only.
 - A listen counts toward stats after 30 seconds or half the track, whichever is shorter (my call).
 - Collaborators per playlist: 10 (my call, no stated limit).
 - Wording of the Pro screen, using Calify's existing voice (`PRODUCT.md`).
+
+## Phase 2 stats decisions
+
+- Ranges are rolling windows: last 7, 30 and 365 days, plus all time.
+- Plays are recorded for every signed-in user, Pro or not, so a new subscriber sees their history straight away.
+- The same song is the same lower-cased title and artist, so one track on two devices counts once.
+- Top lists show 10 rows each.
+- Offline plays wait in a persisted queue of 500 and upload later.
+- Out-of-range plays (more than 5 minutes ahead, or older than 60 days) are skipped by the database, not rewritten.
+- `my_stats` is the only way to read plays, and it is Pro-gated on the server.

@@ -50,6 +50,7 @@ export const avatarMenu = () => [
   ...(supabase ? [...accountItems(), '-'] : []),
   { label: 'Settings', icon: 'sliders', onClick: cmd.settings },
   { label: 'Preferences', icon: 'sliders', onClick: cmd.prefs },
+  ...(useStore.getState().user ? [{ label: 'Listening stats', onClick: () => useStore.getState().go({ name: 'stats' }) }] : []),
   { label: 'Import local files', icon: 'file', onClick: pickLocalFiles },
   { label: 'Private session', icon: 'user', checked: useStore.getState().privateSession, onClick: cmd.privateSession },
   '-',
@@ -68,6 +69,7 @@ export const mobileAvatarMenu = () => {
     supabase && { label: 'Profile', disabled: !user, onClick: () => useStore.getState().go({ name: 'profile', id: user.id }) },
     { label: 'About', onClick: cmd.about },
     { label: 'Preferences', onClick: cmd.prefs },
+    user && { label: 'Listening stats', onClick: () => useStore.getState().go({ name: 'stats' }) },
     supabase && (user ? { label: 'Sign out', onClick: signOutCmd } : { label: 'Login', onClick: signInCmd }),
   ].filter(Boolean)
 }
