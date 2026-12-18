@@ -4,10 +4,13 @@
 -- * library_files: a signed-in user reads only their own rows. Nobody writes through the API: the Edge Function
 --   `library-sync` (service role) inserts, updates and deletes rows.
 -- * library_terms: a signed-in user reads only their own row and records acceptance with accept_library_terms() (idempotent).
--- * blocked_hashes: no client access at all (service role only). takedown_hash() adds a hash and marks every matching
---   library_files row 'removed'.
+-- * blocked_hashes: no client access at all (service role only). takedown_hash() adds a lowercase 64-hex hash and marks every
+--   matching library_files row 'removed' (a 'deleted' tombstone stays as it is: it has no object).
+-- * status: 'pending' (link issued), 'ready' (object stored), 'removed' (takedown: cleanup deletes the object and row) and
+--   'deleted' (the user removed it from the cloud: a tombstone without object, so sync does not upload the song again;
+--   it does not count toward the quota).
 -- * library_cleanup_list(): service role only. Lists rows to delete from R2: removed, pending for over 60 minutes (stale),
---   and every row of a user whose Pro ended over 30 days ago (lapsed). A user with no subscriptions row is never lapsed.
+--   and every row of a user whose Pro ended over 30 days ago (lapsed, tombstones included). A user with no subscriptions row is never lapsed.
 -- * One row per (user_id, sha256): the same file twice is one row. No cross-user dedupe.
 
 -- ---------- tables
@@ -22,7 +25,7 @@ create table public.library_files (
   album text not null default '' check (char_length(album) <= 200),
   duration int not null default 0 check (duration between 0 and 86400),
   r2_key text not null unique,
-  status text not null default 'pending' check (status in ('pending', 'ready', 'removed')),
+  status text not null default 'pending' check (status in ('pending', 'ready', 'removed', 'deleted')),
   created_at timestamptz not null default now(),
   unique (user_id, sha256)
 );
@@ -33,7 +36,7 @@ create table public.library_terms (
 );
 
 create table public.blocked_hashes (
-  sha256 text primary key,
+  sha256 text primary key check (sha256 ~ '^[0-9a-f]{64}$'),
   reason text not null default '',
   created_at timestamptz not null default now()
 );
@@ -45,6 +48,9 @@ alter table public.blocked_hashes enable row level security;
 -- Grants: select only, own rows only. blocked_hashes has no client grant and no policy.
 revoke all on public.library_files, public.library_terms, public.blocked_hashes from anon, authenticated;
 grant select on public.library_files, public.library_terms to authenticated;
+-- The Edge Functions use the service role: say so rather than lean on Supabase's default privileges.
+grant select, insert, update, delete on public.library_files to service_role;
+grant select on public.library_terms, public.blocked_hashes to service_role;
 
 create policy "library_files: read own" on public.library_files for select to authenticated
   using (user_id = (select auth.uid()));
@@ -58,15 +64,15 @@ $$;
 
 -- Blocks a hash and marks matching rows removed (cleanup deletes the objects). Returns the rows changed.
 create function public.takedown_hash(p_sha text) returns int language plpgsql security definer set search_path = '' as $$
-declare n int;
+declare n int; h text := lower(p_sha);
 begin
-  insert into public.blocked_hashes (sha256) values (p_sha) on conflict do nothing;
-  update public.library_files set status = 'removed' where sha256 = p_sha and status <> 'removed';
+  insert into public.blocked_hashes (sha256) values (h) on conflict do nothing;
+  update public.library_files set status = 'removed' where sha256 = h and status not in ('removed', 'deleted');
   get diagnostics n = row_count;
   return n;
 end $$;
 
--- Rows cleanup should delete. The first 20 users (by id) that have any such row, then up to p_limit of their rows.
+-- Rows cleanup should delete ('deleted' tombstones only when lapsed: they have no object, a missing object counts as done). The first 20 users (by id) that have any such row, then up to p_limit of their rows.
 create function public.library_cleanup_list(p_limit int) returns table (id uuid, user_id uuid, r2_key text, why text)
 language sql stable security definer set search_path = '' as $$
   with c as (

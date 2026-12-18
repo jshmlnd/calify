@@ -75,7 +75,7 @@ declare
   a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); pro uuid := gen_random_uuid();
   l31 uuid := gen_random_uuid(); l29 uuid := gen_random_uuid(); nosub uuid := gen_random_uuid();
   m uuid[] := array(select gen_random_uuid() from generate_series(1, 22));
-  u uuid; fa uuid; fb uuid; shared text := md5('shared') || md5('sharedx'); listed jsonb; n int;
+  u uuid; fa uuid; fb uuid; shared text := md5('shared') || md5('sharedx'); up text := md5('up') || md5('upx'); p text; listed jsonb; n int;
 begin
   -- users: a, b Pro; pro Pro; l31 Pro ended 31 days ago; l29 ended 29 days ago; nosub never had a subscription; m1..m22 lapsed
   foreach u in array array[a, b, pro, l31, l29, nosub] || m loop
@@ -100,7 +100,24 @@ begin
   perform pg_temp.fails(a, format($q$insert into public.library_files (user_id, sha256, size, name, title, r2_key) values (%L, %L, 10, 'n', 't', 'k-client')$q$, a, md5('c') || md5('cx')), '42501', 'client insert');
   perform pg_temp.fails(a, format($q$update public.library_files set title='x' where id=%L$q$, fa), '42501', 'client update');
   perform pg_temp.fails(a, format($q$delete from public.library_files where id=%L$q$, fa), '42501', 'client delete');
+  perform pg_temp.fails(a, format($q$update public.library_files set status='deleted' where id=%L$q$, fa), '42501', 'client tombstone');
   perform pg_temp.eq('row untouched', (select title from public.library_files where id = fa), 'song-a');
+
+  -- status: the tombstone value 'deleted' is accepted, an unknown one is not
+  begin
+    update public.library_files set status = 'bogus' where id = fa;
+    raise exception 'FAIL [bad status]: was accepted' using errcode = 'XX999';
+  exception when check_violation then null;
+  end;
+  perform pg_temp.lf(a, 'tomb-status', 'deleted');
+  delete from public.library_files where title = 'tomb-status';
+
+  -- service role (the Edge Functions) keeps the grants it needs
+  foreach p in array array['select', 'insert', 'update', 'delete'] loop
+    perform pg_temp.eq('service library_files ' || p, has_table_privilege('service_role', 'public.library_files', p)::text, 'true');
+  end loop;
+  perform pg_temp.eq('service reads blocked_hashes', has_table_privilege('service_role', 'public.blocked_hashes', 'select')::text, 'true');
+  perform pg_temp.eq('service reads library_terms', has_table_privilege('service_role', 'public.library_terms', 'select')::text, 'true');
 
   -- one row per (user, hash); a different user may hold the same hash
   begin
@@ -141,6 +158,23 @@ begin
   perform pg_temp.eq('hash blocked', (select count(*) from public.blocked_hashes where sha256 = shared)::text, '1');
   perform pg_temp.eq('takedown again', public.takedown_hash(shared)::text, '0');
   perform pg_temp.eq('still one blocked row', (select count(*) from public.blocked_hashes where sha256 = shared)::text, '1');
+  -- a tombstone (no object) is left alone by a takedown
+  insert into public.library_files (user_id, sha256, size, name, title, r2_key, status) values (pro, shared, 1000, 'p.mp3', 'p', 'k-tp', 'deleted');
+  perform pg_temp.eq('takedown skips tombstone', public.takedown_hash(shared)::text, '0');
+  perform pg_temp.eq('tombstone kept', (select status from public.library_files where r2_key = 'k-tp'), 'deleted');
+  -- hashes are lowercase 64-hex: junk is rejected, upper case blocks the lowercase hash
+  begin
+    perform public.takedown_hash('xyz');
+    raise exception 'FAIL [bad hash]: was accepted' using errcode = 'XX999';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.blocked_hashes (sha256) values (upper(up));
+    raise exception 'FAIL [upper hash row]: was accepted' using errcode = 'XX999';
+  exception when check_violation then null;
+  end;
+  perform public.takedown_hash(upper(up));
+  perform pg_temp.eq('upper blocks lowercase', (select count(*) from public.blocked_hashes where sha256 = up)::text, '1');
 
   -- cleanup list
   delete from public.library_files;
@@ -154,11 +188,15 @@ begin
   perform pg_temp.lf(l31, 'lapsed31', 'ready');                     -- 31 days after Pro ended: lapsed
   perform pg_temp.lf(l29, 'lapsed29', 'ready');                     -- 29 days: still downloadable, not listed
   perform pg_temp.lf(nosub, 'nosub', 'ready');                      -- no subscriptions row: never lapsed
+  perform pg_temp.lf(a, 'tomb-a', 'deleted');                       -- tombstone of a Pro user: not listed
+  perform pg_temp.lf(l31, 'tomb-l31', 'deleted');                   -- tombstone of a lapsed user: listed as lapsed
   select jsonb_object_agg(f.title, l.why) into listed from public.library_cleanup_list(100) l join public.library_files f on f.id = l.id;
-  perform pg_temp.eq('listed count', (select count(*) from jsonb_object_keys(listed))::text, '3');
+  perform pg_temp.eq('listed count', (select count(*) from jsonb_object_keys(listed))::text, '4');
   perform pg_temp.eq('removed listed', listed ->> 'removed', 'removed');
   perform pg_temp.eq('stale listed', listed ->> 'stale', 'stale');
   perform pg_temp.eq('lapsed listed', listed ->> 'lapsed31', 'lapsed');
+  perform pg_temp.eq('lapsed tombstone listed', listed ->> 'tomb-l31', 'lapsed');
+  perform pg_temp.eq('live tombstone not listed', (listed ->> 'tomb-a') is null, 'true');
   perform pg_temp.eq('list limit', (select count(*) from public.library_cleanup_list(2))::text, '2');
   perform pg_temp.eq('list limit 0', (select count(*) from public.library_cleanup_list(0))::text, '0');
 
@@ -173,7 +211,7 @@ begin
   perform pg_temp.eq('at most 20 users', n::text, '20');
   perform pg_temp.eq('all rows of those users', (select count(*) from public.library_cleanup_list(1000))::text,
     (select count(*) from public.library_files where user_id in (select user_id from public.library_cleanup_list(1000))
-      and title not in ('fresh', 'almost', 'pro-ready', 'lapsed29', 'nosub'))::text);
+      and title not in ('fresh', 'almost', 'pro-ready', 'lapsed29', 'nosub', 'tomb-a'))::text);
   -- the same 20 users every time: the lowest ids among a, l31 and m1..m22
   perform pg_temp.eq('first users by id', (select string_agg(user_id::text, ',' order by user_id) from (select distinct user_id from public.library_cleanup_list(1000)) q),
     (select string_agg(x::text, ',' order by x) from (select x from unnest(array[a, l31] || m) x order by x limit 20) q));

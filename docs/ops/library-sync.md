@@ -7,12 +7,12 @@ How it works, in short: the app asks the `library-sync` Edge Function for a shor
 ## 1. R2 bucket and token
 
 1. In the Cloudflare dashboard, R2, create a bucket. Keep it private: do not enable the public `r2.dev` URL and do not attach a custom public domain. Note the bucket name and your Cloudflare account ID.
-2. Bucket Settings, CORS policy. Browsers send the signed `PUT` straight to R2, so it needs a rule. The function signs the upload with a pinned `Content-Length` header (the app sends it and the browser also sets a `Content-Type`), and downloads are a plain `GET` of a signed link:
+2. Bucket Settings, CORS policy. Browsers send the signed `PUT` straight to R2, so it needs a rule. `AllowedOrigins` is `*` because the Electron app runs from `file://` and sends `Origin: null`, which no named origin matches; the signed links are bearer URLs and the bucket stays private, so the origin adds no protection. The function signs the upload with a pinned `Content-Length` header (the app sends it and the browser also sets a `Content-Type`), and downloads are a plain `GET` of a signed link:
 
 ```json
 [
   {
-    "AllowedOrigins": ["https://play.calify.zjkm.tech"],
+    "AllowedOrigins": ["*"],
     "AllowedMethods": ["PUT", "GET"],
     "AllowedHeaders": ["content-length", "content-type"],
     "ExposeHeaders": [],
@@ -68,7 +68,8 @@ select cron.schedule(
       'Content-Type', 'application/json',
       'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'cleanup_secret')
     ),
-    body := '{}'::jsonb
+    body := '{}'::jsonb,
+    timeout_milliseconds := 60000
   );
   $$
 );
@@ -106,6 +107,8 @@ where title ilike '%<title>%' and artist ilike '%<artist>%';
 ```sql
 select public.takedown_hash('<sha256>');
 ```
+
+   The hash must be 64 lowercase hex characters (upper case is lowered; anything else is rejected).
 
    It returns how many rows changed. From then on that hash cannot be uploaded again, and removed rows cannot be downloaded.
 3. Run cleanup so the objects leave R2. With the schedule on, wait for the next run, or call it by hand (see the `curl` above). In dry-run mode the removed rows show up as `why: "removed"` but the objects stay until `CLEANUP_LIVE=true`; if you need a takedown honoured before you go live, do not publish the client section yet.

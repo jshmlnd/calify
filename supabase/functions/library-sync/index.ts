@@ -70,6 +70,8 @@ async function upload(uid: string, b: Record<string, unknown>) {
   for (const row of await rows<Row>(`library_files?user_id=eq.${uid}&status=eq.pending&created_at=lt.${cutoff}&select=*`)) await purge(row)
 
   let row = await one(`library_files?user_id=eq.${uid}&sha256=eq.${sha}&select=*`)
+  // The user removed this song from the cloud: say so, issue no link, so sync does not put it back.
+  if (row?.status === 'deleted') return json({ exists: true, id: row.id, deleted: true })
   // Seconds a pending row has left before the stale window, minus a minute for the PUT to land.
   const life = (r: Row) => (Date.parse(r.created_at) + PENDING_MINUTES * 60_000 - Date.now()) / 1000 - 60
   if (row?.status === 'pending' && life(row) <= 60) {
@@ -119,9 +121,12 @@ async function commit(uid: string, id: string) {
   if (row.status !== 'pending') return json({ reason: 'notfound' }, 404)
 
   const head = await aws().fetch(new Request(objUrl(r2Key(uid, row.sha256)), { method: 'HEAD' }))
+  // A HEAD answer without a length says nothing about the object: treat it like an R2 failure, not a size mismatch.
+  const lenHeader = head.headers.get('content-length')
+  if (head.ok && lenHeader === null) return json({ reason: 'busy' }, 502)
   if (head.ok || head.status === 404) {
-    const len = head.ok ? Number(head.headers.get('content-length')) : NaN
-    if (Number.isFinite(len) && commitOk(row, len)) {
+    const len = head.ok ? Number(lenHeader) : NaN
+    if (commitOk(row, len)) {
       const r = await rest(`library_files?id=eq.${id}&user_id=eq.${uid}&status=eq.pending`, { method: 'PATCH', body: JSON.stringify({ status: 'ready' }) })
       if (!r.ok) throw new Error('db')
       return json({ ok: true })
@@ -137,18 +142,17 @@ async function download(uid: string, id: string) {
   if (!row || row.status !== 'ready') return json({ reason: 'notfound' }, 404)
   const sub = await one(`subscriptions?user_id=eq.${uid}&select=pro_until`)
   if (!inGrace(sub, Date.now())) return json({ reason: 'gone' }, 403)
-  const name = cleanName(row.name)
-  const ascii = name.replace(/[^\x20-\x7e]/g, '_')
-  const url = await presign('GET', r2Key(uid, row.sha256), 600, {
-    'response-content-disposition': `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`,
-  })
-  return json({ url, name })
+  return json({ url: await presign('GET', r2Key(uid, row.sha256), 600), name: row.name })
 }
 
 async function remove(uid: string, id: string) {
   const row = await mine(uid, id)
   if (!row) return json({ reason: 'notfound' }, 404)
-  return (await purge(row)) ? json({ ok: true }) : json({ reason: 'busy' }, 502)
+  // Object goes, the row stays as a tombstone ('deleted', not counted in the quota) so sync does not upload the song again.
+  if (!(await r2Delete(r2Key(uid, row.sha256)))) return json({ reason: 'busy' }, 502)
+  const r = await rest(`library_files?id=eq.${id}&user_id=eq.${uid}&status=in.(pending,ready)`, { method: 'PATCH', body: JSON.stringify({ status: 'deleted' }) })
+  if (!r.ok) throw new Error('db')
+  return json({ ok: true })
 }
 
 Deno.serve(async req => {
