@@ -114,3 +114,17 @@ The first implementation plan covers phase 1 only.
 - A member whose Pro lapsed keeps read access and can't add, remove or join.
 - All rules are enforced on the server; the app only hides buttons.
 - Only titles and artists are shared, never audio. A song a member doesn't own shows "not in your library" and is skipped when playing.
+
+## Phase 4 cloud library sync decisions
+
+- **Foreground upload only.** Uploads run while the app is open, one file at a time, resuming on launch, focus and after each import. A native background service on Android (WorkManager) is a follow-up. Cost if wrong: uploads stop when the app is closed.
+- **Download, not stream.** A cloud song is restored to the device by download, then plays like any local song. Cost if wrong: you can't tap-to-play a song that is only in the cloud.
+- **Removing a song from a device does not delete the cloud copy.** Deleting from the cloud is an explicit action on the Cloud screen. Downloads are manual ("Download" per song, "Download all missing"), never automatic, so a song you removed doesn't come back.
+- **Same file = same SHA-256 per user.** `unique (user_id, sha256)`; a second device or a repeat import reuses the existing row. No cross-user dedupe (anti-goal).
+- **Android Wi-Fi-only** uses `navigator.connection.type` (no new plugin); if the WebView doesn't report a type, upload is allowed. Cost if wrong: mobile data used on devices that hide the type.
+- **Warnings in the app only** (banner and Preferences text with days left). Email warnings need a mail provider and are left to the owner. Cost if wrong: a lapsed user who never opens the app gets no email before deletion.
+- **Cleanup ships in dry-run.** `library-cleanup` only lists what it would delete until the owner sets `CLEANUP_LIVE=true`, because a broken billing webhook would look like a lapse. At most 20 users per run.
+- **Terms and takedown contact are the owner's.** The plan writes a draft terms text and a takedown procedure; the owner reviews them (ideally with a lawyer) and sets `VITE_TAKEDOWN_EMAIL`. Without it the Library sync section stays hidden.
+- **10 GB means 10 x 1024^3 bytes.** Per-file limit 150 MB.
+- Account deletion leaves R2 objects orphaned (rows cascade, objects don't). Deferred.
+- Operations (bucket, secrets, deploy, cron, takedown, release order): `docs/ops/library-sync.md`.

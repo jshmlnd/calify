@@ -14,7 +14,7 @@ The owner and their friends. A personal music player for a small circle of peopl
 
 ## Product Purpose
 
-Calify plays music you already own (imported MP3, M4A, FLAC, WAV, OGG files) with synced lyrics, playlists and a queue, for free, with no uploads. Playing your own music never needs a subscription; the optional Calify Pro plan ($4 a month) adds bigger Listen together rooms, collaborative playlists and listening stats, and later, library sync. Signing in with Google adds a profile, following and Listen together. Success: friends reach for Calify to play their own music and to listen at the same time.
+Calify plays music you already own (imported MP3, M4A, FLAC, WAV, OGG files) with synced lyrics, playlists and a queue, for free. Nothing is uploaded unless you turn on Pro library sync. Playing your own music never needs a subscription; the optional Calify Pro plan ($4 a month) adds bigger Listen together rooms, collaborative playlists and listening stats, and a synced library: your imported songs are stored only for you, never shared, and you can download them on your other devices. Signing in with Google adds a profile, following and Listen together. Success: friends reach for Calify to play their own music and to listen at the same time.
 
 ## Positioning
 
@@ -29,6 +29,7 @@ A player for your own files that friends can listen to together: one host plays,
 ## Capabilities and Constraints
 
 - Library: Liked Songs, playlists, local files, recent searches; queue, shuffle, repeat; Now Playing, full-screen player, lyrics view; desktop miniplayer; output device picker; OS media controls.
+- Pro library sync (optional): imported songs are copied to private cloud storage, 10 GB, only you can play or download them; if Pro ends they stay downloadable for 30 days.
 - Accounts (optional, Google only): profile with photo, background image, bio, name, accent colour and theme; public playlists (song list and cover only, not playable); followers and following; last played song.
 - Listen together: 2 to 5 people, host approval, chat, queue requests, invites, join links.
 - What's New, Report a bug, Check for updates (Windows and Android).
