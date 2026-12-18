@@ -196,7 +196,7 @@ begin
   perform pg_temp.eq('stale listed', listed ->> 'stale', 'stale');
   perform pg_temp.eq('lapsed listed', listed ->> 'lapsed31', 'lapsed');
   perform pg_temp.eq('lapsed tombstone listed', listed ->> 'tomb-l31', 'lapsed');
-  perform pg_temp.eq('live tombstone not listed', (listed ->> 'tomb-a') is null, 'true');
+  perform pg_temp.eq('live tombstone not listed', ((listed ->> 'tomb-a') is null)::text, 'true');
   perform pg_temp.eq('list limit', (select count(*) from public.library_cleanup_list(2))::text, '2');
   perform pg_temp.eq('list limit 0', (select count(*) from public.library_cleanup_list(0))::text, '0');
 
