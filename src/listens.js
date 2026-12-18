@@ -23,16 +23,22 @@ export async function flushPlays() {
   if (!mine.length) return
   busy = true
   try {
-    const rows = mine.map(({ uid, ...r }) => r)   // user_id comes from the database default
+    // Send user_id explicitly: if the session changed mid-upload, RLS refuses (42501) instead of saving to the wrong account.
+    const rows = mine.map(({ uid, ...r }) => ({ ...r, user_id: uid }))
     let { error } = await supabase.from('plays').insert(rows)
-    if (error?.code === '23505') {   // a duplicate somewhere: go one by one, a duplicate means already saved
+    const expired = pendingPlays.filter(r => !mine.includes(r) && !rest.includes(r))   // too old to upload
+    let dropped = error ? [...expired] : [...expired, ...mine]
+    if (error?.code === '23505' || /^2[23]/.test(error?.code ?? '')) {   // a bad row or duplicate somewhere: go one by one
       error = null
-      for (const r of rows) {
-        const res = await supabase.from('plays').insert(r)
-        if (res.error && res.error.code !== '23505') { error = res.error; break }
+      dropped = [...expired]
+      for (let i = 0; i < rows.length; i++) {
+        const { error: e } = await supabase.from('plays').insert(rows[i])
+        // 23505 = already saved; other 22xxx/23xxx = the database will never accept it. Both leave the queue.
+        if (!e || /^2[23]/.test(e.code ?? '')) dropped.push(mine[i])
+        else { error = e; break }
       }
     }
-    // Queue becomes `rest` plus any plays added while uploading.
-    if (!error) useStore.setState(s => ({ pendingPlays: s.pendingPlays.filter(r => rest.includes(r) || !pendingPlays.includes(r)) }))
+    // Queue becomes everything not saved or dropped, plus any plays added while uploading.
+    if (dropped.length) useStore.setState(s => ({ pendingPlays: s.pendingPlays.filter(r => !dropped.includes(r)) }))
   } catch {} finally { busy = false }
 }

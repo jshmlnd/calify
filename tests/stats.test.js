@@ -65,6 +65,14 @@ test('playRow', () => {
   assert.equal(playRow(t, 999999, 0, 'u').secs, 86400)
 })
 
+test('playRow keeps track_key within the 500-char database limit', () => {
+  const r = playRow({ title: 'T'.repeat(500), artist: 'A'.repeat(500) }, 30, 0, 'u')
+  assert.ok(r.track_key.length <= 500)
+  assert.ok(r.title.length <= 200 && r.artist.length <= 200)
+  // short values keep the same key as before
+  assert.equal(playRow({ title: ' Hello ', artist: 'ADELE' }, 30, 0, 'u').track_key, 'hello\u0000adele')
+})
+
 test('pendingFor', () => {
   const now = Date.now()
   const day = 86400000

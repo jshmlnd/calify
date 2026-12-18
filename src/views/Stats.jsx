@@ -19,7 +19,7 @@ function List({ title, rows, sub }) {
         {rows.map((r, i) => (
           <li key={i} className="set-row">
             <b className="stat-n">{i + 1}</b>
-            <span>{r.title || r.artist || r.album}{sub(r) && <small>{sub(r)}</small>}</span>
+            <span>{r.title || r.album || r.artist || 'Unknown'}{sub(r) && <small>{sub(r)}</small>}</span>
             <span className="stat-plays">{plays(r.plays)}</span>
           </li>
         ))}
@@ -63,7 +63,7 @@ function Body({ range }) {
       <p className="stat-sum"><b>{span(d.secs)}</b> listened · {plays(d.plays)}</p>
       <List title="Top songs" rows={d.tracks} sub={r => who(r.artist)} />
       <List title="Top artists" rows={d.artists.map(r => ({ ...r, artist: who(r.artist) }))} sub={() => ''} />
-      <List title="Top albums" rows={d.albums} sub={r => who(r.artist)} />
+      <List title="Top albums" rows={d.albums.map(r => ({ ...r, album: r.album || 'Unknown album' }))} sub={r => who(r.artist)} />
     </>
   )
 }

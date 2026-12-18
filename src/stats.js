@@ -22,7 +22,7 @@ const cut = (v) => String(v ?? '').slice(0, 200)
 
 export const playRow = (t, secs, at, uid) => ({
   uid,
-  track_key: trackKey(t),
+  track_key: trackKey({ title: cut(t.title), artist: cut(t.artist) }),   // cut first: the database rejects keys over 500 chars
   title: cut(t.title),
   artist: cut(t.artist),
   album: cut(t.album),
