@@ -40,7 +40,7 @@ export function useAsync(fn, deps) {
   return st
 }
 
-export const routeOf = item => ({ name: 'collection', kind: item.kind, id: item.id })
+export const routeOf = item => item.kind === 'cloud' ? { name: 'cloud' } : { name: 'collection', kind: item.kind, id: item.id }
 
 // ---------- Art
 export function Art({ item, track, size, round, className = '' }) {
@@ -49,7 +49,7 @@ export function Art({ item, track, size, round, className = '' }) {
   const kind = item?.kind
   const style = size ? { width: size, height: size } : undefined
   const cls = `art ${round ? 'round ' : ''}${className}`
-  const glyph = { liked: 'heart', local: 'file', history: 'clock', collab: 'friends', playlist: null }[kind]
+  const glyph = { liked: 'heart', local: 'file', history: 'clock', collab: 'friends', cloud: 'file', playlist: null }[kind]
   if (glyph !== undefined) return <CoatArt seed={kind + ':' + item.id} className={cls} style={style}>{glyph && <i><Icon name={glyph} size="60%" /></i>}</CoatArt>
   const src = song ? localArt : item?.art
   if (src) return <img className={cls} style={style} src={src} alt="" loading="lazy" draggable="false" />

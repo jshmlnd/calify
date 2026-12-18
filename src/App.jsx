@@ -23,6 +23,7 @@ import { Home, Section } from './views/Home'
 import { Search } from './views/Search'
 import { Collection } from './views/Collection'
 import { Collab } from './views/Collab'
+import { Cloud } from './views/Cloud'
 import { Profile, PublicPlaylist } from './views/Profile'
 import { People } from './views/People'
 import { AnimatePresence, motion as m, Layer, fade } from './motion'
@@ -58,6 +59,7 @@ function View() {
     case 'library': return <LibraryPage />
     case 'preferences': return <Preferences />
     case 'stats': return <Stats />
+    case 'cloud': return <Cloud />
     case 'profile': return <Profile key={r.id} id={r.id} />
     case 'pplaylist': return <PublicPlaylist key={r.id} id={r.id} />
     case 'people': return <People key={r.id + r.which} id={r.id} which={r.which} />

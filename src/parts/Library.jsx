@@ -7,15 +7,18 @@ import { pickLocalFiles } from '../commands'
 import { playItem } from '../player'
 import { isPro } from '../plan'
 import { CHECKOUT } from '../billing'
+import { cloudVisible } from '../cloud'
 
 export function useLibraryItems(sort, q) {
   const { liked, local, playlists, collabs, recents, pinned } = useStore()
   const songs = n => `${n} song${n === 1 ? '' : 's'}`
+  const cloud = useStore(cloudVisible)
   let items = [
     { kind: 'liked', id: 'liked', name: 'Liked Songs', sub: songs(liked.length) },
     ...(local.length ? [{ kind: 'local', id: 'local', name: 'Local Files', sub: songs(local.length) }] : []),
     ...playlists.map(p => ({ kind: 'playlist', id: p.id, name: p.name, sub: songs(p.tracks.length), addedAt: p.createdAt })),
     ...collabs.map(c => ({ kind: 'collab', id: c.id, name: c.name, sub: 'Shared playlist' })),
+    ...(cloud ? [{ kind: 'cloud', id: 'cloud', name: 'Cloud library', sub: 'Cloud' }] : []),
   ]
   if (q) items = items.filter(i => i.name.toLowerCase().includes(q.toLowerCase()))
   const recentAt = it => recents.find(r => r.kind === it.kind && r.id === it.id)?.at || it.addedAt || 0
@@ -50,7 +53,7 @@ export function itemMenu(it) {
   const s = useStore.getState()
   const pinned = s.pinned.includes(it.id)
   return [
-    it.kind !== 'collab' && { label: 'Play', icon: 'play', onClick: () => playItem(it) },   // a shared playlist's songs load on its own screen
+    it.kind !== 'collab' && it.kind !== 'cloud' && { label: 'Play', icon: 'play', onClick: () => playItem(it) },   // a shared playlist's songs load on its own screen
     { label: pinned ? 'Unpin' : 'Pin playlist', icon: 'pin', onClick: () => s.togglePin(it.id) },
     it.kind === 'playlist' && { label: 'Delete', icon: 'trash', onClick: () => s.deletePlaylist(it.id) },
   ].filter(Boolean)

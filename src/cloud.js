@@ -5,7 +5,8 @@ import { supabase } from './supabase'
 import { useStore } from './store'
 import { isPro } from './plan'
 import { importFiles, localFile } from './local'
-import { sha256Hex, nextUploads, runQueue, uploadAllowed, errorText } from './librarysync'
+import { sha256Hex, nextUploads, runQueue, uploadAllowed, errorText, lapse } from './librarysync'
+import { TAKEDOWN_EMAIL } from './terms'
 
 const S = () => useStore.getState()
 const setCloud = (p) => useStore.setState((s) => ({ cloud: { ...s.cloud, ...p } }))
@@ -18,6 +19,9 @@ export async function cloudCall(action, body) {
   const reason = (await error.context?.json?.().catch(() => null))?.reason ?? 'net'
   throw Object.assign(new Error(errorText(reason)), { reason })
 }
+
+// Same rule as the Preferences section: signed in, takedown contact set, and Pro or still in the 30 days.
+export const cloudVisible = (s) => !!s.user && !!TAKEDOWN_EMAIL && (isPro(s.planSub) || lapse(s.planSub, Date.now()).state === 'grace')
 
 let seq = 0
 export async function refreshCloud() {
