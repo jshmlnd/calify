@@ -37,6 +37,7 @@ export const createMenu = () => [
 function openShared(mode) {
   const s = useStore.getState()
   if (mode === 'new' && !s.user) return s.toastMsg('Sign in to make a shared playlist')
+  if (mode === 'new' && s.planSub === undefined) return s.toastMsg('Checking your plan… try again in a moment.')
   if (mode === 'new' && !isPro(s.planSub)) { s.toastMsg('Collaborative playlists are part of Calify Pro.'); return s.go({ name: 'preferences' }) }
   useStore.setState({ dialog: { collab: mode } })
 }

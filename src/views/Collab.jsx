@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useStore } from '../store'
-import { Spinner, TrackArt, trackMenu, fmt } from '../ui'
+import { Spinner, TrackArt, trackMenu, fmt, useMobile } from '../ui'
 import { Field } from '../parts/Coat'
 import { Icon } from '../icons'
 import { playContext, setShuffle, toggle } from '../player'
@@ -18,6 +18,7 @@ export function Collab({ id }) {
   const { openMenu, go, shuffle } = useStore()
   const { user, planSub, local, liked, playlists, current, playing, ctx } = useStore()
   const listed = useStore(s => s.collabs.find(c => c.id === id))
+  const mobile = useMobile()
   const tok = useRef(null)   // one per mounted id: answers from an older screen are ignored
 
   const load = useCallback(() => {
@@ -60,9 +61,12 @@ export function Collab({ id }) {
     { label: 'Copy invite code', icon: 'share', onClick: async () => {
       let text
       try { text = formatCode(await inviteCode(id)) } catch (x) { return toast(x.message) }
-      navigator.clipboard.writeText(text).then(() => toast('Invite code copied'), () => toast(text))
+      try { await navigator.clipboard.writeText(text); toast('Invite code copied') } catch { toast(`Couldn't copy. The code is ${text}.`) }
     } },
-    owner && { label: 'Reset invite code', icon: 'edit', onClick: run(() => resetInviteCode(id), 'Invite code reset. The old one no longer works.') },
+    owner && { label: 'Reset invite code', icon: 'edit', onClick: async () => {
+      if (!confirm('Reset the invite code? The old code will stop working. People already in the playlist stay.')) return
+      try { toast(`New invite code: ${formatCode(await resetInviteCode(id))}`) } catch (x) { toast(x.message) }
+    } },
     owner && { label: 'Rename', icon: 'edit', onClick: () => useStore.setState({ dialog: { collab: 'rename', id, name } }) },
     owner && data.members.length > 1 && { label: 'Remove member', icon: 'close', sub: data.members.filter(m => m.user_id !== user.id)
       .map(m => ({ label: m.name || 'A member', onClick: () => confirm(`Remove ${m.name || 'this member'} from "${name}"?`) && run(() => removeMember(id, m.user_id), 'Member removed')() })) },
@@ -70,8 +74,9 @@ export function Collab({ id }) {
     !owner && { label: 'Leave', icon: 'back', onClick: () => confirm(`Leave "${name}"?`) && run(async () => { await leaveCollab(id); leave() }, 'You left the playlist')() },
   ].filter(Boolean))
 
+  const mayRemove = r => editable && (owner || r.added_by === user?.id)
   const rowMenu = (e, r) => {
-    const canRemove = editable && (owner || r.added_by === user?.id)
+    const canRemove = mayRemove(r)
     const items = [...(r.match ? trackMenu(r.match) : []), r.match && canRemove && '-',
       canRemove && { label: 'Remove from playlist', icon: 'trash', onClick: run(() => removeFromCollab(id, r.track_key)) }].filter(Boolean)
     if (items.length) openMenu(e, items)
@@ -107,7 +112,7 @@ export function Collab({ id }) {
         <div className="tracklist" role="grid">
           {rows.map(r => (
             <div key={r.id} role="row" className={`tl-row${r.match && current?.id === r.match.id && isCtx ? ' current on-patch' : ''}${r.match ? '' : ' gone'}`}
-              onDoubleClick={() => play(r)} onContextMenu={e => rowMenu(e, r)}>
+              onClick={() => mobile && play(r)} onDoubleClick={() => play(r)} onContextMenu={e => rowMenu(e, r)}>
               <span className="tl-title">
                 <span className="tl-art">
                   <TrackArt track={r.match ?? r} />
@@ -120,7 +125,7 @@ export function Collab({ id }) {
               </span>
               <span className="tl-dur">
                 <span className="d">{fmt(r.duration)}</span>
-                <button className="icon-btn tl-more" aria-label="More options" onClick={e => { e.stopPropagation(); rowMenu(e, r) }}><Icon name="dots" size={16} /></button>
+                {(r.match || mayRemove(r)) && <button className="icon-btn tl-more" aria-label="More options" onClick={e => { e.stopPropagation(); rowMenu(e, r) }}><Icon name="dots" size={16} /></button>}
               </span>
             </div>
           ))}
