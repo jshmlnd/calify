@@ -48,4 +48,4 @@ const HINTS = {
 }
 
 export const collabError = (err) =>
-  HINTS[err?.hint] ?? (err?.code === '23505' ? 'Already in this playlist.' : "Couldn't do that. Check your connection.")
+  HINTS[err?.hint] ?? (err?.code === '23505' ? 'Already in this playlist.' : err?.code === '42501' ? HINTS.pro : "Couldn't do that. Check your connection.")

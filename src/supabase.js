@@ -5,6 +5,7 @@ import { useStore } from './store'
 import { codeFrom } from './authcode'
 import { refreshPlan } from './billing'
 import { flushPlays } from './listens'
+import { refreshCollabs } from './collabs'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
 // No env (forks, local builds): social features hide; local playback is unaffected.
@@ -41,13 +42,14 @@ export async function signOut() {
 }
 
 async function setUser(u) {
-  if (!u) return useStore.setState({ user: null, profile: null, planSub: undefined })
+  if (!u) return useStore.setState({ user: null, profile: null, planSub: undefined, collabs: [] })
   const m = u.user_metadata || {}
   useStore.setState({ user: { id: u.id, email: u.email, name: m.full_name || m.name || u.email, avatarUrl: m.avatar_url || m.picture || null } })
   // Offline: keep the persisted profile.
   const { data } = await supabase.from('profiles').select('*').eq('id', u.id).maybeSingle()
   if (data) useStore.setState({ profile: data })
   refreshPlan()
+  refreshCollabs()
   flushPlays()
 }
 
@@ -57,6 +59,7 @@ export function initAuth() {
   supabase.auth.onAuthStateChange((event, session) => event !== 'TOKEN_REFRESHED' && setTimeout(() => setUser(session?.user).catch(() => {})))
   window.addEventListener('online', flushPlays)
   window.addEventListener('focus', refreshPlan)   // a finished purchase shows up when the user comes back
+  window.addEventListener('focus', refreshCollabs)
   if (!window.calify && !native && new URLSearchParams(location.search).has('code')) {
     const q = location.search
     history.replaceState(null, '', location.pathname)

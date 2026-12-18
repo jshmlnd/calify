@@ -60,5 +60,6 @@ test('collabError', () => {
   assert.equal(collabError({ hint: 'limit' }), 'This playlist has reached 500 songs.')
   assert.equal(collabError({ hint: 'owner' }), 'Only the owner can do that.')
   assert.equal(collabError({ code: '23505' }), 'Already in this playlist.')
+  assert.equal(collabError({ code: '42501' }), 'Collaborative playlists are part of Calify Pro.')   // write refused by RLS
   for (const v of [null, undefined, {}]) assert.equal(collabError(v), fb)
 })

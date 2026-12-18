@@ -39,6 +39,7 @@ export const useStore = create(persist((set, get) => ({
   panel: null,            // 'np' | 'queue' | 'devices' | 'together'
   libCollapsed: false, libWidth: 340, libSort: 'recents', libFilter: null,
   pendingPlays: [],       // listens waiting to upload (src/listens.js), persisted
+  collabs: [],            // shared playlists [{ id, name, role }] (src/collabs.js), persisted so the Library lists them offline
   privateSession: false, mini: false, fullscreen: false, npOpen: false, zoom: 1,
   toast: null, menu: null, dialog: null,
   together: null,         // Listen together session (src/together/session.js); never persisted
