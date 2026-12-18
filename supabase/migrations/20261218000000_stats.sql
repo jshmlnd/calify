@@ -1,5 +1,6 @@
 -- Calify Pro stats: one row per real listen, logged for every signed-in user (Pro or not, so history is there on upgrade).
 -- Nobody can read plays directly: my_stats() returns the top lists to Pro users only.
+-- Clients must insert without asking for rows back (no select policy) and treat error code 23505 as "already saved".
 
 create table public.plays (
   id bigint generated always as identity primary key,
@@ -17,14 +18,17 @@ revoke all on public.plays from anon, authenticated;
 grant insert on public.plays to authenticated;
 create policy "plays: add own" on public.plays for insert to authenticated with check (user_id = (select auth.uid()));
 
--- A queued offline play may be old or have a skewed clock: clamp to the last 60 days up to now instead of rejecting it.
-create function public.plays_clamp_time() returns trigger language plpgsql security definer set search_path = '' as $$
+-- Out-of-range plays are skipped, not rewritten, so a retry never duplicates and one bad row never blocks a batch.
+-- Returning null from a BEFORE INSERT trigger skips the row and the insert still succeeds.
+create function public.plays_check_time() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  new.played_at := least(greatest(new.played_at, now() - interval '60 days'), now());
+  if new.played_at > now() + interval '5 minutes' or new.played_at < now() - interval '60 days' then
+    return null;
+  end if;
   return new;
 end $$;
-revoke execute on function public.plays_clamp_time() from public, anon, authenticated;
-create trigger plays_clamp_time before insert on public.plays for each row execute function public.plays_clamp_time();
+revoke execute on function public.plays_check_time() from public, anon, authenticated;
+create trigger plays_check_time before insert on public.plays for each row execute function public.plays_check_time();
 
 -- Top 10 tracks, artists and albums plus totals. p_range: 'week' (7 days), 'month' (30), 'year' (365) or 'all'.
 create function public.my_stats(p_range text) returns jsonb language plpgsql stable security definer set search_path = '' as $$
