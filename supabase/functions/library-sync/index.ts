@@ -107,8 +107,8 @@ async function upload(uid: string, b: Record<string, unknown>) {
         const made: Row = (await ins.json())[0]
         row = made
         // Another upload may have passed the check at the same time: count again with this row in, and undo if over.
-        let after = NaN
-        try { after = await sumUsed(uid) } catch { /* treated as over: fail closed */ }
+        let after: number
+        try { after = await sumUsed(uid) } catch (e) { await dropRow(made.id); throw e }   // a database error is not "full": undo the row, answer 500
         if (overCap(after)) { await dropRow(made.id); return json({ reason: 'cap' }, 403) }
       }
     }

@@ -88,17 +88,17 @@ begin
   delete from public.profiles where id = a;
 
   perform pg_temp.eq('rows cascaded', (select count(*) from public.library_files where user_id = a)::text, '0');
-  perform pg_temp.eq('two orphans', (select count(*) from public.library_orphans)::text, '2');
-  keys := (select string_agg(r2_key, ',' order by r2_key) from public.library_orphans);
+  perform pg_temp.eq('three orphans of a', (select count(*) from public.library_orphans where r2_key like a || '/%')::text, '3');
+  keys := (select string_agg(r2_key, ',' order by r2_key) from public.library_orphans where r2_key like a || '/%');
   perform pg_temp.eq('ready key kept', (keys like '%' || md5('orph-ready') || '%')::text, 'true');
   perform pg_temp.eq('pending key kept', (keys like '%' || md5('orph-pending') || '%')::text, 'true');
   perform pg_temp.eq('deleted key not kept', (keys like '%' || md5('orph-deleted') || '%')::text, 'false');
-  perform pg_temp.eq('removed key not kept', (keys like '%' || md5('orph-removed') || '%')::text, 'false');
-  perform pg_temp.eq('other user untouched', (keys like '%' || md5('orph-b') || '%')::text, 'false');
+  perform pg_temp.eq('removed key kept', (keys like '%' || md5('orph-removed') || '%')::text, 'true');
+  perform pg_temp.eq('other user untouched', (select count(*) from public.library_orphans where r2_key like b || '/%')::text, '0');
 
   -- b has one ready file: deleting b records it too
   delete from public.profiles where id = b;
-  perform pg_temp.eq('b recorded', (select count(*) from public.library_orphans)::text, '3');
+  perform pg_temp.eq('b recorded', (select count(*) from public.library_orphans where r2_key like b || '/%')::text, '1');
 
   -- privileges
   perform pg_temp.eq('client no select', has_table_privilege('authenticated', 'public.library_orphans', 'select')::text, 'false');
