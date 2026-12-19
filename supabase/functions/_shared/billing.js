@@ -39,7 +39,7 @@ export function proFromEvent(event) {
   if (!String(event?.type).startsWith('subscription.') || typeof userId !== 'string' || !uuid.test(userId)) return null
   let pro_until
   if (['active', 'trialing', 'past_due'].includes(d.status)) pro_until = d.current_period_end
-  else if (d.status === 'canceled') pro_until = d.ends_at
+  else if (d.status === 'canceled') pro_until = d.ended_at ?? d.ends_at   // an early revoke ends access now, whatever ends_at said
   else if (['unpaid', 'incomplete', 'incomplete_expired', 'paused', 'trial_ended'].includes(d.status)) pro_until = null
   else return null
   return { userId, pro_until: pro_until ?? null }

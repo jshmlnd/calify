@@ -58,6 +58,11 @@ test('proFromEvent: canceled uses ends_at, or nothing', () => {
   assert.equal(proFromEvent(ev('canceled')).pro_until, null)
 })
 
+test('proFromEvent: an early revoke ends Pro at ended_at, not the old period end', () => {
+  const r = proFromEvent(ev('canceled', { ends_at: '2027-01-17T00:00:00Z', ended_at: '2026-12-20T00:00:00Z' }))
+  assert.equal(r.pro_until, '2026-12-20T00:00:00Z')
+})
+
 test('proFromEvent: ended states clear Pro', () => {
   for (const s of ['unpaid', 'incomplete', 'incomplete_expired', 'paused', 'trial_ended']) assert.equal(proFromEvent(ev(s)).pro_until, null, s)
 })

@@ -29,9 +29,11 @@ async function billingUrl(action) {
 
 // Electron's window-open handler sends _blank links to the system browser.
 const open = url => Capacitor.isNativePlatform() ? Browser.open({ url }) : window.open(url, '_blank', 'noopener')
+let busy = false   // a double-click must not open two checkouts (two subscriptions would double-charge)
 async function go(action) {
-  if (!supabase || !useStore.getState().user) return
-  try { open(await billingUrl(action)) } catch (e) { useStore.getState().toastMsg(e.message) }
+  if (busy || !supabase || !useStore.getState().user) return
+  busy = true
+  try { open(await billingUrl(action)) } catch (e) { useStore.getState().toastMsg(e.message) } finally { busy = false }
 }
 export const openCheckout = () => go('checkout')
 export const openPortal = () => go('portal')
