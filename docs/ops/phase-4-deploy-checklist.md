@@ -52,13 +52,16 @@ These are the things nothing has run against yet: the R2 presigned PUT, the HEAD
 - [ ] Wait a few days. Read `would[]` in `net._http_response`. Every `lapsed` user must really have let Pro end.
 - [ ] Only then: `npx supabase secrets set CLEANUP_LIVE=true`.
 
-## Billing (still open from phase 1, needed before anyone can pay)
+## Billing on Polar (phase 5; needed before anyone can pay)
 
-- [ ] Lemon Squeezy account, product, webhook.
-- [ ] `npx supabase secrets set LS_WEBHOOK_SECRET=...`
-- [ ] `npx supabase functions deploy billing-webhook --no-verify-jwt`
-- [ ] Set `VITE_CHECKOUT_URL` and rebuild.
-- [ ] Do a test purchase. A broken webhook would look like lapsed users to cleanup, so finish this before turning `CLEANUP_LIVE` on.
+Follow [polar-billing.md](polar-billing.md); sandbox first.
+
+- [ ] Polar organisation and the $4 monthly product; copy the product id.
+- [ ] Access token and webhook endpoint; `npx supabase secrets set POLAR_ACCESS_TOKEN=... POLAR_PRODUCT_ID=... POLAR_WEBHOOK_SECRET=...`
+- [ ] `npx supabase functions deploy billing-webhook --no-verify-jwt` and `npx supabase functions deploy billing-link`
+- [ ] Sandbox test purchase (add `POLAR_API=https://sandbox-api.polar.sh/v1`), then switch to production values.
+- [ ] Set `VITE_BILLING=on` and rebuild.
+- [ ] A broken webhook would look like lapsed users to cleanup, so finish this before turning `CLEANUP_LIVE` on.
 
 ## Known gaps (not blockers)
 
