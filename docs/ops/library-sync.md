@@ -21,7 +21,7 @@ How it works, in short: the app asks the `library-sync` Edge Function for a shor
 ]
 ```
 
-   Add the origins the other apps load from. The web player's origin is the one above. The Capacitor Android app uses its own origin (its config here does not set one, so check what the WebView reports, for example `https://localhost`) and the packaged Windows app loads `dist/index.html` from a file, whose origin the browser reports as `null`. Confirm both by trying an upload from each build; if a build is blocked, add the origin it reports. For local development add `http://localhost:5173` (the Vite default; adjust to yours).
+   No other origins need adding: `*` already covers the web player, the Capacitor Android app, the packaged Windows app and local development. Confirm by trying an upload from each build.
 3. R2, Manage API tokens, create an API token with Object Read & Write, scoped to this one bucket only. Copy the Access Key ID and Secret Access Key (the secret is shown once).
 
 ## 2. Secrets

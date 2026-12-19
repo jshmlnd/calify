@@ -11,8 +11,7 @@ Details and commands for each step are in [library-sync.md](library-sync.md). Ti
 ## 1. Cloudflare R2
 
 - [ ] Create a **private** bucket (no `r2.dev` URL, no public custom domain). Note bucket name and account ID.
-- [ ] Set the bucket CORS policy from library-sync.md section 1 (`AllowedOrigins: ["*"]`, methods `PUT` and `GET`, headers `content-length` and `content-type`). Ignore the paragraph after the JSON that says to add named origins; it is stale.
-- [ ] Create an API token, Object Read & Write, scoped to this bucket only. Save the key ID and secret (shown once).
+- [ ] Set the bucket CORS policy from library-sync.md section 1 (`AllowedOrigins: ["*"]`, methods `PUT` and `GET`, headers `content-length` and `content-type`).- [ ] Create an API token, Object Read & Write, scoped to this bucket only. Save the key ID and secret (shown once).
 
 ## 2. Supabase secrets
 
