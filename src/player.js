@@ -4,9 +4,9 @@ import { useStore as S } from './store'
 import { localFile } from './local'
 import { setLastPlayed } from './social'
 import { startListen, tickListen } from './listens'
-import { hostOnly } from './together/rules'
+import { hostOnly, listenerBlocked } from './together/rules'
 import { Capacitor } from '@capacitor/core'
-import { EQ_BANDS, extendQueue, fadeDue } from './playback'
+import { EQ_BANDS, extendQueue, fadeDue, upcoming } from './playback'
 
 export const audio = new Audio()
 audio.preload = 'auto'
@@ -83,6 +83,14 @@ export const prev = guard(() => {
   S.setState({ pos: s.pos - 1 })
   load(s.ctxTracks[s.order[s.pos - 1]])
 })
+
+// The song a swipe would bring: null when autoplay has yet to pick it, undefined when it can't go anywhere.
+export const peek = dir => {
+  const s = S.getState()
+  if (listenerBlocked(s.together)) return undefined
+  if (dir === 'next') return upcoming(s)
+  return usePos.getState().t > 3 || s.pos <= 0 ? s.current : s.ctxTracks[s.order[s.pos - 1]]
+}
 
 export const toggle = guard(() => {
   const { current } = S.getState()

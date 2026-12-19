@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { extendQueue, fadeDue, eqPath } from '../src/playback.js'
+import { extendQueue, fadeDue, eqPath, upcoming } from '../src/playback.js'
 import { effectiveTheme } from '../src/theme.js'
 
 const a = { id: 'a' }, b = { id: 'b' }, c = { id: 'c' }
@@ -14,6 +14,17 @@ test('autoplay appends the songs not already queued', () => {
 test('autoplay replays the library when everything was queued, and stops with an empty library', () => {
   assert.equal(extendQueue([a, b], [1, 0], [a, b], () => 0).order.length, 4)
   assert.equal(extendQueue([a], [0], []), null)
+})
+
+test('upcoming names the song next() will play', () => {
+  const s = { upNext: [], ctxTracks: [a, b, c], order: [2, 0, 1], pos: 0, repeat: 'off', autoplay: false, local: [a] }
+  assert.equal(upcoming(s), a)                                       // play order, not list order
+  assert.equal(upcoming({ ...s, upNext: [b] }), b)                   // the queue goes first
+  assert.equal(upcoming({ ...s, pos: 2 }), c)                        // the end wraps around
+  assert.equal(upcoming({ ...s, pos: 2, autoplay: true }), null)     // autoplay picks later
+  assert.equal(upcoming({ ...s, pos: 2, autoplay: true, repeat: 'all' }), c)
+  assert.equal(upcoming({ ...s, pos: 2, autoplay: true, local: [] }), c)
+  assert.equal(upcoming({ ...s, ctxTracks: [], order: [], autoplay: true }), undefined)
 })
 
 test('crossfade starts only inside the last N seconds of a long enough song', () => {

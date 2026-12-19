@@ -10,6 +10,14 @@ export function extendQueue(ctxTracks, order, library, rnd = Math.random) {
   return { ctxTracks: [...ctxTracks, ...add], order: [...order, ...add.map((_, i) => ctxTracks.length + i)] }
 }
 
+// What next() will play: null when autoplay picks at random, undefined with nothing queued. Mirrors next() in player.js.
+export function upcoming({ upNext, ctxTracks, order, pos, repeat, autoplay, local }) {
+  if (upNext.length) return upNext[0]
+  if (pos + 1 < order.length) return ctxTracks[order[pos + 1]]
+  if (order.length && repeat === 'off' && autoplay && local.length) return null
+  return ctxTracks[order[0]]
+}
+
 export const fadeDue = (t, d, seconds) => seconds > 0 && d > seconds * 2 && d - t <= seconds
 
 // The equalizer's field: a smooth shape whose top edge runs through the band gains (-12..12 dB),

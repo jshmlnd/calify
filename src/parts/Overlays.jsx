@@ -1,11 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { useStore, isDesktopApp } from '../store'
 import { Icon } from '../icons'
 import { LikeButton, TrackArt } from '../ui'
 import { Controls, Progress, Volume } from './PlayerBar'
 import { useLyrics, LyricsLines } from './Lyrics'
-import { usePos, toggle, next, prev } from '../player'
-import { swipeDir } from '../swipe'
+import { usePos, toggle } from '../player'
+import { SwipeCard } from './SwipeCard'
 import { CaliCat } from './CaliCat'
 import { createMenu } from './Library'
 import { Coat } from './Coat'
@@ -25,20 +25,10 @@ function Listeners() {
   )
 }
 
-// Swipe a surface: left is the next song, right the previous one. The click a mouse drag leaves behind is swallowed.
-function useSwipe() {
-  const start = useRef(null), swiped = useRef(false)
-  return {
-    style: { touchAction: 'pan-y' },   // vertical scrolling stays with the browser, horizontal drags are ours
-    onPointerDown: e => { start.current = { x: e.clientX, y: e.clientY }; swiped.current = false },
-    onPointerUp: e => {
-      const a = start.current; start.current = null
-      const dir = a && swipeDir(e.clientX - a.x, e.clientY - a.y)
-      if (dir) { swiped.current = true; dir === 'next' ? next() : prev() }
-    },
-    onPointerCancel: () => { start.current = null },
-    onClickCapture: e => { if (swiped.current) { swiped.current = false; e.stopPropagation() } },
-  }
+// The big cover as a record: the label turns while music plays.
+function Vinyl({ track }) {
+  const playing = useStore(s => s.playing)
+  return <div className={`vinyl ${playing ? 'playing' : ''}`}><TrackArt track={track} /></div>
 }
 
 // Mobile: full-screen "Now Playing" sheet.
@@ -46,7 +36,6 @@ export function MobileNowPlaying() {
   const { current, ctx, npOpen, go, setPanel } = useStore()
   const lyrics = useLyrics(npOpen ? current : null)
   const close = () => useStore.setState({ npOpen: false })
-  const swipe = useSwipe()
   return <AnimatePresence>{npOpen && current && (
     <motion.div key="np" className="m-np coat-ground scroll-y" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%', transition: { duration: .22, ease: [.5, 0, .75, 0] } }} transition={soft}>
       <div className="m-np-screen">
@@ -56,7 +45,7 @@ export function MobileNowPlaying() {
           <b>{ctx?.name || 'Your library'}</b>
           <span />
         </header>
-        <div className="m-np-art cat-perch" {...swipe}><TrackArt track={current} /><CaliCat size={84} /></div>
+        <div className="m-np-art cat-perch"><SwipeCard>{t => <Vinyl track={t} />}</SwipeCard><CaliCat size={84} /></div>
         <div className="m-np-meta">
           <div><h2>{current.title}</h2><p>{current.artist}</p></div>
           <LikeButton track={current} size={28} always />
@@ -85,17 +74,18 @@ export function MobileNowPlaying() {
 // Mobile: floating mini player above the bottom nav.
 export function MobileMini() {
   const { current, playing } = useStore()
-  const swipe = useSwipe()
   return (
     <AnimatePresence>{current && (
-    <motion.div key="mini" className="m-mini on-patch" {...swipe} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16, transition: fade }} transition={spring} onClick={() => useStore.setState({ npOpen: true })}>
-      <TrackArt track={current} size={40} />
-      <div className="m-mini-text"><b>{current.title}</b><small>{current.artist}</small></div>
-      <LikeButton track={current} size={24} always />
-      <button className="icon-btn" aria-label={playing ? 'Pause' : 'Play'} onClick={e => { e.stopPropagation(); toggle() }}>
-        <Icon name={playing ? 'pause' : 'play'} size={24} />
-      </button>
-      <MiniProgress />
+    <motion.div key="mini" className="m-mini on-patch" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16, transition: fade }} transition={spring} onClick={() => useStore.setState({ npOpen: true })}>
+      <SwipeCard tilt={2}>{(t, top) => <>
+        <TrackArt track={t} size={40} />
+        <div className="m-mini-text"><b>{t?.title}</b><small>{t?.artist}</small></div>
+        <LikeButton track={t} size={24} always />
+        <button className="icon-btn" aria-label={playing ? 'Pause' : 'Play'} onClick={e => { e.stopPropagation(); toggle() }}>
+          <Icon name={playing ? 'pause' : 'play'} size={24} />
+        </button>
+        {top && <MiniProgress />}
+      </>}</SwipeCard>
     </motion.div>
     )}</AnimatePresence>
   )
@@ -162,7 +152,7 @@ export function FullScreen() {
   return (
     <div className="fs coat-ground">
       <Coat seed={current?.id} />
-      <div className="fs-art cat-perch">{current && <TrackArt track={current} />}<CaliCat size={100} /></div>
+      <div className="fs-art cat-perch">{current && <SwipeCard>{t => <Vinyl track={t} />}</SwipeCard>}<CaliCat size={100} /></div>
       <div className="fs-meta">
         {current ? <><h1 className={current.title.length > 24 ? 'long' : ''}>{current.title}</h1><p>{current.artist}</p></> : <h1>Nothing playing</h1>}
         <Listeners />

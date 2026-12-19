@@ -510,7 +510,7 @@ kbd { font: 600 11px var(--font); color: var(--sub); border: 1px solid var(--s2)
 .on-patch :is(.slider-fill, .slider-knob, .slider:hover .slider-fill, .slider.dragging .slider-fill) { background: var(--coat-ground); }
 .on-patch .progress .slider-track { background: var(--s3); }
 .on-patch .time { color: var(--sub); }
-/* Only the sleeping cat moves: the awake one holds its pose, so nothing loops while music plays. */
+/* Only the sleeping cat moves: the awake one holds its pose, so on the art only the record loops while music plays. */
 .calicat.awake * { animation: none !important; }
 :is(.fs-art, .m-np-art) .art { position: relative; width: 100%; height: 100%; object-fit: cover; border-radius: 6px; box-shadow: 0 28px 60px -16px rgba(0, 0, 0, .5); }
 :is(.fs-art, .m-np-art, .right .cat-perch) .art-empty svg { width: 34%; height: 34%; }
@@ -524,6 +524,23 @@ kbd { font: 600 11px var(--font); color: var(--sub); border: 1px solid var(--s2)
 
 .fs { position: fixed; inset: 0; z-index: 90; overflow: hidden; }
 .fs-art { position: absolute; left: 7.5vw; top: 14vh; width: min(27.5vw, 44vh); aspect-ratio: 1; }
+/* The art is a record: a still disc with hard-edged grooves, the cover as its turning label, and a spindle hole showing the field. */
+.vinyl { position: relative; display: grid; place-items: center; height: 100%; border-radius: 50%; box-shadow: 0 28px 60px -16px rgba(0, 0, 0, .5), inset 0 0 0 1.5px #55463b;
+  background: repeating-radial-gradient(circle, #17110e 0 5px, #2e241f 6px, #17110e 7px); }
+.vinyl::after { content: ''; position: absolute; width: 3.5%; aspect-ratio: 1; border-radius: 50%; background: var(--accent); }
+.vinyl .art { width: 62%; height: 62%; border-radius: 50%; box-shadow: none; animation: spin 20s linear infinite paused; }
+.vinyl .art-empty { background: #f6ead8; color: var(--art-ink); }   /* the disc is black in every theme, so the label can't follow the patch */
+.vinyl.playing .art { animation-play-state: running; }
+/* Swipe to skip (parts/SwipeCard.jsx): the song's card over its waiting neighbour. */
+.swipe { position: relative; height: 100%; }
+.swipe-card { position: absolute; inset: 0; }
+.swipe-card .art { pointer-events: none; }   /* or a mouse drag picks up the image */
+.swipe-card.under .vinyl { box-shadow: inset 0 0 0 1.5px #55463b; }
+.swipe-card.under .vinyl .art { animation-play-state: paused; }
+.swipe-tint { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 8%; border-radius: 50%; background: #f6ead8; color: var(--art-ink); pointer-events: none; }
+.swipe-tint.next { justify-content: flex-end; }
+.m-mini .swipe-tint { border-radius: 10px; padding: 0 16px; background: var(--accent); color: var(--on-accent); }
+@media (prefers-reduced-motion: reduce) { .vinyl .art { animation: none; } }
 .fs-meta { position: absolute; left: 52.5vw; right: 2.5vw; top: 16vh; bottom: 34vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 16px; min-width: 0; }
 .fs-meta h1 { font-family: var(--display); font-size: clamp(44px, 6.6vw, 96px); font-weight: 800; letter-spacing: -.04em; line-height: .92; text-wrap: balance; max-width: 100%;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .06em; }
@@ -604,7 +621,8 @@ kbd { font: 600 11px var(--font); color: var(--sub); border: 1px solid var(--s2)
 .m-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr); padding: 10px 0 calc(8px + var(--safe-bottom)); background: var(--panel); box-shadow: 0 -1px 0 rgb(var(--fg-rgb) / .08); }
 .m-nav button { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--sub); font-size: 11px; }
 .m-nav button.on { color: var(--text); }
-.m-mini { position: fixed; left: 8px; right: 8px; bottom: calc(66px + var(--safe-bottom)); z-index: 21; height: 56px; border-radius: 10px; background: var(--coat-patch); display: flex; align-items: center; gap: 10px; padding: 0 8px; overflow: hidden; }
+.m-mini { position: fixed; left: 8px; right: 8px; bottom: calc(66px + var(--safe-bottom)); z-index: 21; height: 56px; }
+.m-mini .swipe-card { border-radius: 10px; background: var(--coat-patch); display: flex; align-items: center; gap: 10px; padding: 0 8px; overflow: hidden; }
 .m-mini .art { width: 40px; height: 40px; }
 .m-mini-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .m-mini-text b { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

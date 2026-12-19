@@ -94,7 +94,7 @@ Content lives on the fields it sits on. The art sits on the ginger field with on
 - The coat is seeded per song and morphs only on song change.
 - Controls are plain round shapes coloured by the field beneath them.
 - Heavy, tight, slightly condensed display type against a quiet medium sans.
-- Stillness while playing: no continuous motion anywhere, the cat included.
+- Stillness while playing: no continuous motion, the cat included. The one exception is the Now Playing record (desktop full screen and the phone sheet), which turns slowly.
 - The playback deck always lives on the patch: the desktop player bar, the phone mini player and the Now Playing deck.
 
 ## Colors
@@ -203,11 +203,16 @@ Five vertical faders standing in one flat accent field whose top edge is the cur
 ### Track Art
 Square, 6px corners (4px in rows and the player bar), art lift shadow on the Now Playing cover only. With no artwork, everywhere: a patch-coloured tile with a ground-coloured glyph; on the patch it inverts to a ground tile with a patch glyph. Every list (Liked Songs, Local Files, History, each playlist) wears its own small flat coat on the patch colour, never a cover mosaic; the first three add their glyph on a patch disc. Glyphs on art tiles are never in the accent.
 
+On Now Playing (desktop full screen and the phone sheet) the art is a vinyl record: a black disc in every theme with hard-edged grooves and a thin brown rim (it overhangs the black ground on phones), the cover as its round label (62%), and a spindle hole in the accent. Only the label turns, once every 20s while music plays, and it holds its angle when paused. Still under reduced motion and with animations off.
+
+### Swipe to Skip
+The Now Playing record and the phone mini player are a stack of cards: drag left for the next song, right for the previous. The card follows the finger one to one and tilts against the drag (6 degrees; 2 on the mini player), a tint with the next or previous glyph grows with distance (cream on the record, accent on the mini player), and the neighbouring song waits beneath at 92%, growing to full size. Past the threshold it flies off in 180ms; short of it, it springs back. CaliCat stays put. Under reduced motion or with animations off the card still follows the finger, without tilt or flight.
+
 ### Listeners
 Overlapped cat-head avatars, each with a 2px ring in the colour of the field beneath, then the label line. On desktop it sits on the ground under the title; on mobile it sits on the patch and takes the patch ink.
 
 ### CaliCat
-The mascot perches on the art's lower-right corner, offset outward, and in empty states. Asleep (empty states, and on the art while paused) it breathes, its z's drift, and now and then the tail or an ear flicks; awake it holds its pose, so nothing loops on the art while music plays. Still under reduced motion and with animations off.
+The mascot perches on the art's lower-right corner, offset outward, and in empty states. Asleep (empty states, and on the art while paused) it breathes, its z's drift, and now and then the tail or an ear flicks; awake it holds its pose, so it never competes with the turning record. Still under reduced motion and with animations off.
 
 ## Do's and Don'ts
 
@@ -220,6 +225,6 @@ The mascot perches on the art's lower-right corner, offset outward, and in empty
 
 ### Don't:
 - **Don't** add gradients, glass, blur or a blurred copy of the cover behind content.
-- **Don't** add a fourth field or a continuous animation while music plays (the awake cat stays still).
+- **Don't** add a fourth field or a continuous animation while music plays, beyond the Now Playing record (the awake cat stays still).
 - **Don't** put accent-coloured controls or fills on the patch.
 - **Don't** borrow another music player's shell or stock copy: no centred home disc, no duplicate quick-access row on desktop, no table header, no "Jump back in".
