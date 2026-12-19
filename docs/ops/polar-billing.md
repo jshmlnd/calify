@@ -1,12 +1,12 @@
 # Calify Pro billing on Polar: operations
 
-Owner steps. Polar is the merchant of record: it collects and remits sales tax and VAT. Do everything in the sandbox first, then repeat with production values. Fee on Polar's free plan: 5% + 50 cents per payment (about 17.5% of $4), plus 1.5% for cards issued outside the US and $15 per dispute.
+Owner steps. Polar is the merchant of record: it collects and remits sales tax and VAT. Do everything in the sandbox first, then repeat with production values. Fee on Polar's free plan: 5% + 50 cents per payment (about 37% of $1.55), plus 1.5% for cards issued outside the US and $15 per dispute.
 
 How it works: the app calls the `billing-link` function, which asks Polar for a checkout or customer-portal link for the signed-in user (their id travels as Polar's `external_customer_id`, set by the server). Polar then calls `billing-webhook`, which writes `subscriptions.pro_until`.
 
 ## 1. Polar setup
 
-1. Create an organisation at `https://sandbox.polar.sh` (production: `https://polar.sh`) and a product: recurring monthly, $4. Copy the product id.
+1. Create an organisation at `https://sandbox.polar.sh` (production: `https://polar.sh`) and a product: recurring monthly, ₱99 ($1.55). The app's price text is `PRICE` in `src/plan.js`; keep the two the same. Copy the product id.
 2. Create an organisation access token (Settings, Developers). It needs permission to create checkouts and customer sessions.
 3. Webhooks, add an endpoint `https://<project-ref>.supabase.co/functions/v1/billing-webhook`, format raw, subscribed to the `subscription.*` events. Copy the secret. The endpoint page shows whether it uses Standard Webhooks (secrets created from 8 Sept 2026) or Polar's older scheme; the function accepts both.
 

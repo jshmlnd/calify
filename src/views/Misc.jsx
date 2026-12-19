@@ -17,6 +17,8 @@ import { CollabDialog, COLLAB_TITLE } from './Collab'
 import { APP_VERSION, CHANGELOG } from '../changelog'
 import { TERMS, TAKEDOWN_EMAIL } from '../terms'
 import { acceptTerms, runSync } from '../cloud'
+import { isPro, PRICE } from '../plan'
+import { CHECKOUT, openCheckout, openPortal } from '../billing'
 
 export function LyricsView() {
   const current = useStore(s => s.current)
@@ -70,7 +72,7 @@ export function WhatsNew() {
 }
 
 export function Settings() {
-  const { name, local, zoom, privateSession, user, go } = useStore()
+  const { name, local, zoom, privateSession, user, planSub, go } = useStore()
   const set = useStore.setState
   const clearLocal = async () => {
     if (!confirm(`Remove all ${local.length} local files from Calify? The original files on your device are not touched.`)) return
@@ -98,6 +100,11 @@ export function Settings() {
             <div className="set-row"><span>Sign in<small>Optional. Your music files never leave this device.</small></span>
               <button className="outline-btn sm" onClick={signInCmd}>Sign in with Google</button></div>
           )}
+          {user && CHECKOUT && planSub !== undefined && (isPro(planSub)
+            ? <div className="set-row"><span>Calify Pro<small>Active until {new Date(planSub.pro_until).toLocaleDateString()}</small></span>
+                <button className="outline-btn sm" onClick={openPortal}>Manage</button></div>
+            : <div className="set-row"><span>Upgrade Plan<small>Calify Pro, {PRICE}. Sync your library, bigger rooms, collaborative playlists and stats.</small></span>
+                <button className="white-btn" onClick={openCheckout}>Upgrade</button></div>)}
         </section>
       )}
       <section>

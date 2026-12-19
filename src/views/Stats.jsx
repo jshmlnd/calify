@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { supabase } from '../supabase'
 import { Spinner, useAsync } from '../ui'
-import { isPro } from '../plan'
+import { isPro, PRICE } from '../plan'
 import { CHECKOUT, openCheckout, refreshPlan } from '../billing'
 
 const RANGES = [['week', 'This week'], ['month', 'This month'], ['year', 'This year'], ['all', 'All time']]
@@ -51,7 +51,7 @@ function Body({ range }) {
         <span>Stats are part of Calify Pro.<small>Your listening is still being counted, so they'll be waiting when you upgrade.</small></span>
         {CHECKOUT && <button className="white-btn" onClick={openCheckout}>Upgrade</button>}
       </div>
-      {CHECKOUT && <p className="sub">$4 a month</p>}
+      {CHECKOUT && <p className="sub">{PRICE}</p>}
     </section>
   )
   if (res.loading) return <Spinner />

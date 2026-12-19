@@ -56,7 +56,7 @@ These are the things nothing has run against yet: the R2 presigned PUT, the HEAD
 
 Follow [polar-billing.md](polar-billing.md); sandbox first.
 
-- [ ] Polar organisation and the $4 monthly product; copy the product id.
+- [ ] Polar organisation and the ₱99 ($1.55) monthly product; copy the product id.
 - [ ] Access token and webhook endpoint; `npx supabase secrets set POLAR_ACCESS_TOKEN=... POLAR_PRODUCT_ID=... POLAR_WEBHOOK_SECRET=...`
 - [ ] `npx supabase functions deploy billing-webhook --no-verify-jwt` and `npx supabase functions deploy billing-link`
 - [ ] Sandbox test purchase (add `POLAR_API=https://sandbox-api.polar.sh/v1`), then switch to production values.

@@ -69,7 +69,7 @@ const STEPS = [
   [Message01Icon, 'Listen live and chat.', "Guests can add songs from the host's library."],
 ]
 
-const TAGLINE = 'A free, music player for the audio files on your phone, on Windows and Android.'
+const TAGLINE = 'An ad-free music player for the audio files on your phone, on Windows and Android.'
 
 export default function App() {
   const rel = useRelease()

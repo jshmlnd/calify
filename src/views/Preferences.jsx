@@ -5,7 +5,7 @@ import { setVolume, canFx, BOOSTS } from '../player'
 import { Equalizer } from '../parts/Equalizer'
 import { effectiveTheme } from '../theme'
 import { Toggle } from './Misc'
-import { isPro } from '../plan'
+import { isPro, PRICE } from '../plan'
 import { CHECKOUT, openCheckout, openPortal } from '../billing'
 import { Capacitor } from '@capacitor/core'
 import { TAKEDOWN_EMAIL } from '../terms'
@@ -71,7 +71,7 @@ function Pro() {
         ? <Row label="You're on Pro" hint={`Active until ${new Date(planSub.pro_until).toLocaleDateString()}`}>
             <button className="outline-btn sm" onClick={openPortal}>Manage</button>
           </Row>
-        : <Row label="$4 a month" hint="Playing your own music is always free. Pro adds the extras below."><button className="white-btn" onClick={openCheckout}>Upgrade</button></Row>}
+        : <Row label={PRICE} hint="Playing your own music is always free. Pro adds the extras below."><button className="white-btn" onClick={openCheckout}>Upgrade</button></Row>}
       <ul className="set-perks">{PRO_PERKS.map(p => <li key={p}>{p}</li>)}</ul>
     </section>
   )

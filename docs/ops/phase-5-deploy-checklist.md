@@ -9,7 +9,7 @@ Details for each step are in [polar-billing.md](polar-billing.md). Do the whole 
 ## 1. Polar sandbox
 
 - [ ] Create an organisation at `https://sandbox.polar.sh`.
-- [ ] Create the product: recurring monthly, $4. Copy its id.
+- [ ] Create the product: recurring monthly, ₱99 ($1.55). Copy its id.
 - [ ] Create an organisation access token that can create checkouts and customer sessions.
 - [ ] Look in Polar's organisation settings for a way to limit a customer to one subscription. If there is one, turn it on.
 
@@ -45,7 +45,7 @@ Build the app with `VITE_BILLING=on` and sign in as a test user.
 ## 5. Production
 
 - [ ] Repeat steps 1 to 3 on `https://polar.sh`. Delete the `POLAR_API` secret (`npx supabase secrets unset POLAR_API`) so it points at production.
-- [ ] Make one real $4 purchase on a test account, check the row, then refund it in the Polar dashboard and delete the row.
+- [ ] Make one real purchase on a test account, check the row, then refund it in the Polar dashboard and delete the row.
 - [ ] Ship the client built with `VITE_BILLING=on`.
 - [ ] Only now turn on `CLEANUP_LIVE=true` (phase 4 checklist section 6): a broken webhook would look like lapsed users to cleanup.
 
@@ -54,4 +54,4 @@ Build the app with `VITE_BILLING=on` and sign in as a test user.
 - A second checkout can still start while the first webhook is pending, and one row per user means the second subscription's events overwrite the first.
 - Manage on a Pro row with no Polar customer (a manual comp) shows a generic error.
 - Events can arrive out of order; the last one wins and the next renewal corrects it.
-- Polar's fee on the free plan is about 17.5% of a $4 payment.
+- Polar's fee on the free plan is about 37% of a $1.55 payment.
