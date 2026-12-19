@@ -3,8 +3,9 @@ import { Capacitor } from '@capacitor/core'
 import { Browser } from '@capacitor/browser'
 import { supabase } from './supabase'
 import { useStore } from './store'
+import { billingText } from './plan'
 
-export const CHECKOUT = !!import.meta.env.VITE_BILLING   // the Pro section is hidden until billing is switched on
+export const CHECKOUT = import.meta.env.VITE_BILLING === 'on'   // the Pro section is hidden until billing is switched on
 
 export async function refreshPlan() {
   const user = useStore.getState().user
@@ -13,22 +14,21 @@ export async function refreshPlan() {
   if (!error) useStore.setState({ planSub: data ?? null })   // offline: keep what we have
 }
 
-const TEXT = {
-  pro: 'You already have Calify Pro.',
-  billing: "Billing isn't available right now. Try again soon.",
-  net: "Couldn't reach billing. Check your connection.",
-}
-
 // billing-link makes the Polar link for the signed-in user; the link is short-lived, so it is fetched on click.
 async function billingUrl(action) {
   const { data, error } = await supabase.functions.invoke('billing-link', { body: { action } })
   if (!error && typeof data?.url === 'string') return data.url
-  const reason = error ? (await error.context?.json?.().catch(() => null))?.reason ?? 'net' : 'billing'
-  throw new Error(TEXT[reason] ?? TEXT.billing)
+  const reason = error ? (await error.context?.json?.().catch(() => null))?.reason : 'billing'
+  throw new Error(billingText(reason, error?.context?.status))
 }
 
-// Electron's window-open handler sends _blank links to the system browser.
-const open = url => Capacitor.isNativePlatform() ? Browser.open({ url }) : window.open(url, '_blank', 'noopener')
+// Electron's handler denies the window and always returns null, so only the plain browser build can tell a blocked popup.
+function open(url) {
+  if (Capacitor.isNativePlatform()) return Browser.open({ url })
+  const w = window.open(url, '_blank')
+  if (w) w.opener = null
+  else if (!window.calify?.desktop) useStore.getState().toastMsg('Your browser blocked the checkout window. Allow popups and try again.')
+}
 let busy = false   // a double-click must not open two checkouts (two subscriptions would double-charge)
 async function go(action) {
   if (busy || !supabase || !useStore.getState().user) return

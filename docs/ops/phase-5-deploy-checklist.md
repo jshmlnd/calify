@@ -51,10 +51,7 @@ Build the app with `VITE_BILLING=on` and sign in as a test user.
 
 ## Known gaps (not blockers)
 
-- An expired sign-in shows "Couldn't reach billing. Check your connection."
-- The web build can have its popup blocked after the async call. Electron and Android are fine.
 - A second checkout can still start while the first webhook is pending, and one row per user means the second subscription's events overwrite the first.
-- `VITE_BILLING=off` or `false` still turns billing on; leave it unset to hide it.
 - Manage on a Pro row with no Polar customer (a manual comp) shows a generic error.
 - Events can arrive out of order; the last one wins and the next renewal corrects it.
 - Polar's fee on the free plan is about 17.5% of a $4 payment.

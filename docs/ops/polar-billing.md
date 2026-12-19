@@ -38,3 +38,5 @@ Production needs a real card (refund it afterwards in the Polar dashboard). Clea
 - Events can arrive out of order; the last one to arrive wins and the next renewal event corrects it.
 - Polar's checkout sessions expire after 24 hours and portal links after one hour, which is why the app asks for a fresh link on every click.
 - The old `subscriptions.portal_url` column is unused and stays.
+- Polar lets you limit a customer to one subscription in the organisation settings (look for it); turn it on, because a second checkout while the first webhook is still pending would otherwise create a second subscription, and with one row per user the last event wins.
+- A Pro row granted by hand (a comp, test data) has no Polar customer, so Manage answers "Billing isn't available right now" for it.
