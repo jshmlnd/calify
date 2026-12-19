@@ -3,6 +3,11 @@ export const APP_VERSION = __APP_VERSION__
 
 export const CHANGELOG = [
   {
+    version: '1.5.0', date: '2026-12-19',
+    new: ['Swipe the mini player or the big cover left or right to skip songs'],
+    fixed: [],
+  },
+  {
     version: '1.4.0', date: '2026-12-09',
     new: ['Sound boost: play louder than full volume (Preferences, Playback)'],
     fixed: ["Android: songs play at full volume, so the phone's volume keys are all you need"],
