@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { MAX_FILE, QUOTA, GRACE_DAYS, PENDING_MINUTES, r2Key, proActive, inGrace, cleanupDue, checkUpload, commitOk, cleanName } from '../supabase/functions/_shared/library.js'
+import { MAX_FILE, QUOTA, GRACE_DAYS, PENDING_MINUTES, r2Key, proActive, inGrace, cleanupDue, checkUpload, commitOk, cleanName, overCap } from '../supabase/functions/_shared/library.js'
 
 test('constants', () => {
   assert.equal(MAX_FILE, 150 * 1024 * 1024)
@@ -72,4 +72,11 @@ test('cleanName removes path and header characters', () => { assert.equal(cleanN
 test('client and server constants agree', async () => {
   const client = await import('../src/librarysync.js')
   for (const k of ['MAX_FILE', 'QUOTA', 'GRACE_DAYS']) assert.equal(client[k], { MAX_FILE, QUOTA, GRACE_DAYS }[k], k)
+})
+
+test('overCap: only usage within the quota passes, bad numbers fail closed', () => {
+  assert.equal(overCap(QUOTA), false)
+  assert.equal(overCap(0), false)
+  assert.equal(overCap(QUOTA + 1), true)
+  for (const v of [NaN, undefined, Infinity, null]) assert.equal(overCap(v), true)
 })

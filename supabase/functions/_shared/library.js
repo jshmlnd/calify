@@ -41,3 +41,6 @@ export function cleanName(name) {
   const s = String(name ?? '').replace(/[\x00-\x1f\x7f\\/"]/g, '').trim()
   return Array.from(s).slice(0, 200).join('') || 'song'
 }
+
+// Re-checked after a new row is inserted, with that row counted: two uploads that both passed checkUpload cannot both stay.
+export const overCap = (usedAfter) => !Number.isFinite(usedAfter) || usedAfter > QUOTA

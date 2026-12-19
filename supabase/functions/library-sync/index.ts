@@ -1,7 +1,7 @@
 // Calify Pro cloud library: checks plan, terms, size and quota, then hands out short-lived signed R2 links.
 // Audio never passes through here. All rules live in ../_shared/library.js; this file only moves data.
 import { AwsClient } from 'npm:aws4fetch'
-import { PENDING_MINUTES, checkUpload, cleanName, commitOk, inGrace, isSha, isUuid, r2Key } from '../_shared/library.js'
+import { PENDING_MINUTES, checkUpload, cleanName, commitOk, inGrace, isSha, isUuid, overCap, r2Key } from '../_shared/library.js'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -103,7 +103,14 @@ async function upload(uid: string, b: Record<string, unknown>) {
       })
       if (ins.status === 409) row = await one(`library_files?user_id=eq.${uid}&sha256=eq.${sha}&select=*`) // lost a race
       else if (!ins.ok) throw new Error('db')
-      else row = (await ins.json())[0]
+      else {
+        const made: Row = (await ins.json())[0]
+        row = made
+        // Another upload may have passed the check at the same time: count again with this row in, and undo if over.
+        let after = NaN
+        try { after = await sumUsed(uid) } catch { /* treated as over: fail closed */ }
+        if (overCap(after)) { await dropRow(made.id); return json({ reason: 'cap' }, 403) }
+      }
     }
     if (!row) throw new Error('db')
   }
