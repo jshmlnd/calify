@@ -8,7 +8,7 @@ const dedupe = (item, list, max) => [item, ...list.filter(x => !(x.kind === item
 
 let toastTimer
 const HOST_ONLY = "This song is on the host's device, so it can't be saved here"
-export const CLOUD0 = { rows: [], deletedShas: [], terms: undefined, busy: false, stopped: null, done: 0, total: 0 }
+export const CLOUD0 = { rows: [], deletedShas: [], deleted: [], terms: undefined, busy: false, stopped: null, done: 0, total: 0 }
 
 export const useStore = create(persist((set, get) => ({
   // ---- library

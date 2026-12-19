@@ -162,6 +162,15 @@ async function remove(uid: string, id: string) {
   return json({ ok: true })
 }
 
+// Undo "Remove from cloud": drop the caller's own tombstone so sync may upload the song again.
+async function restore(uid: string, id: string) {
+  const row = await mine(uid, id)
+  if (!row || row.status !== 'deleted') return json({ reason: 'notfound' }, 404)
+  const r = await rest(`library_files?id=eq.${id}&user_id=eq.${uid}&status=eq.deleted`, { method: 'DELETE' })
+  if (!r.ok) throw new Error('db')
+  return json({ ok: true })
+}
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return json({ reason: 'method' }, 405)
@@ -175,10 +184,10 @@ Deno.serve(async req => {
     try { b = await req.json(); if (!b || typeof b !== 'object') throw 0 } catch { return json({ reason: 'body' }, 400) }
 
     if (b.action === 'upload') return await upload(uid, b)
-    if (b.action === 'commit' || b.action === 'download' || b.action === 'remove') {
+    if (b.action === 'commit' || b.action === 'download' || b.action === 'remove' || b.action === 'restore') {
       if (!isUuid(b.id)) return json({ reason: 'notfound' }, 404)
       const id = b.id as string
-      return await (b.action === 'commit' ? commit : b.action === 'download' ? download : remove)(uid, id)
+      return await ({ commit, download, remove, restore } as Record<string, (u: string, i: string) => Promise<Response>>)[b.action as string](uid, id)
     }
     return json({ reason: 'action' }, 400)
   } catch {

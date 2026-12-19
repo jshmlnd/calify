@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { useStore } from '../store'
 import { Field } from '../parts/Coat'
 import { Icon } from '../icons'
-import { refreshCloud, downloadRow, removeRow, cloudVisible } from '../cloud'
+import { refreshCloud, downloadRow, removeRow, restoreRow, cloudVisible } from '../cloud'
 import { missingFromDevice, fmtBytes, errorText, usedBytes, QUOTA } from '../librarysync'
 
 const toast = m => useStore.getState().toastMsg(m)
@@ -11,6 +11,7 @@ export function Cloud() {
   const { openMenu, local } = useStore()
   const visible = useStore(cloudVisible)
   const rows = useStore(s => s.cloud.rows)
+  const deleted = useStore(s => s.cloud.deleted)
   const [busy, setBusy] = useState(new Set())   // row ids downloading now
   const [all, setAll] = useState(false)
 
@@ -44,6 +45,7 @@ export function Cloud() {
   }
   const remove = r => confirm(`Remove "${r.title || r.name}" from your cloud library? The copy on this device and on your other devices is not deleted.`)
     && removeRow(r).then(() => toast('Removed from cloud'), e => toast(e?.message || errorText()))
+  const addBack = r => restoreRow(r).then(() => toast('Added back. It will sync again if the song is on this device.'), e => toast(e?.message || errorText()))
   const rowMenu = (e, r) => openMenu(e, [{ label: 'Remove from cloud', icon: 'trash', onClick: () => remove(r) }])
 
   return (
@@ -80,6 +82,22 @@ export function Cloud() {
             </div>
           ))}
         </div>
+        {deleted.length > 0 && <>
+          <h2 className="section-title">Removed from cloud</h2>
+          <div className="tracklist" role="grid">
+            {deleted.map(r => (
+              <div key={r.id} role="row" className="tl-row">
+                <span className="tl-title">
+                  <span className="tl-text">
+                    <span className="tl-name">{r.title || r.name}</span>
+                    <span className="tl-artist">{r.artist}</span>
+                  </span>
+                </span>
+                <span className="tl-dur"><button className="outline-btn sm" onClick={() => addBack(r)}>Add back</button></span>
+              </div>
+            ))}
+          </div>
+        </>}
         <div className="view-foot" />
       </div>
     </div>

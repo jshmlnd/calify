@@ -32,7 +32,7 @@ export async function refreshCloud() {
   // Offline keeps what we have; a newer refresh or a different user means this answer is stale.
   if (!f || t.error || mine !== seq || S().user?.id !== user.id) return
   // 'deleted' rows are tombstones of songs removed from the cloud: not listed, but sync must not upload them again.
-  setCloud({ rows: f.filter((r) => r.status === 'ready'), deletedShas: f.filter((r) => r.status === 'deleted').map((r) => r.sha256), terms: !!t.data })
+  setCloud({ rows: f.filter((r) => r.status === 'ready'), deleted: f.filter((r) => r.status === 'deleted'), deletedShas: f.filter((r) => r.status === 'deleted').map((r) => r.sha256), terms: !!t.data })
 }
 
 // PostgREST returns at most 1000 rows a request: read pages until a short one. null = a page failed.
@@ -102,6 +102,11 @@ export function downloadRow(row) {
 
 export async function removeRow(row) {
   await cloudCall('remove', { id: row.id })
+  await refreshCloud()
+}
+
+export async function restoreRow(row) {
+  await cloudCall('restore', { id: row.id })
   await refreshCloud()
 }
 
