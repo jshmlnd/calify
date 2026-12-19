@@ -69,7 +69,7 @@ function Pro() {
       <h2>Calify Pro</h2>
       {pro
         ? <Row label="You're on Pro" hint={`Active until ${new Date(planSub.pro_until).toLocaleDateString()}`}>
-            {planSub.portal_url && <button className="outline-btn sm" onClick={openPortal}>Manage</button>}
+            <button className="outline-btn sm" onClick={openPortal}>Manage</button>
           </Row>
         : <Row label="$4 a month" hint="Playing your own music is always free. Pro adds the extras below."><button className="white-btn" onClick={openCheckout}>Upgrade</button></Row>}
       <ul className="set-perks">{PRO_PERKS.map(p => <li key={p}>{p}</li>)}</ul>

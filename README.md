@@ -35,15 +35,16 @@ The APK lands in `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Setup
 
-1. **`.env`**: copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the Supabase dashboard. Optional: `VITE_CHECKOUT_URL` is the Calify Pro checkout page; without it the Pro section is hidden. Never commit `.env`.
+1. **`.env`**: copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the Supabase dashboard. Optional: set `VITE_BILLING=on` to show the Calify Pro section (needs the billing functions below); without it the section is hidden. Never commit `.env`.
 2. **Supabase**: enable the Google provider (Authentication, Providers), then:
    ```bash
    npx supabase link --project-ref <project-ref>
    npx supabase db push                          # migrations in supabase/migrations
    npx supabase secrets set CF_TURN_KEY_ID=... CF_TURN_API_TOKEN=...
    npx supabase functions deploy turn-credentials
-   npx supabase secrets set LS_WEBHOOK_SECRET=...   # Calify Pro: Lemon Squeezy webhook signing secret
-   npx supabase functions deploy billing-webhook --no-verify-jwt   # the HMAC signature is the authentication
+   npx supabase secrets set POLAR_ACCESS_TOKEN=... POLAR_PRODUCT_ID=... POLAR_WEBHOOK_SECRET=...   # Calify Pro on Polar (add POLAR_API=https://sandbox-api.polar.sh/v1 to test in the sandbox)
+   npx supabase functions deploy billing-webhook --no-verify-jwt   # the webhook signature is the authentication
+   npx supabase functions deploy billing-link                      # checkout and portal links; JWT on
    ```
    Bug reports land in the Supabase dashboard.
 3. **Site** (home, join link and privacy pages; React + Vite in `site/`): `cd site && npm install && npm run deploy` (served at calify.zjkm.tech).
