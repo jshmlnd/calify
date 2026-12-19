@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
-import { verifySignature, proFromEvent } from '../supabase/functions/_shared/billing.js'
+import { verifySignature, proFromEvent, proActive } from '../supabase/functions/_shared/billing.js'
 
 const NEW = 'whsec_' + Buffer.from('a-sixteen-byte-key-for-tests!!').toString('base64')
 const NOW = 1_800_000_000
@@ -70,4 +70,11 @@ test('proFromEvent ignores events it cannot attribute to a user', () => {
   assert.equal(proFromEvent({ type: 'subscription.updated' }), null)
   assert.equal(proFromEvent(null), null)
   assert.equal(proFromEvent(ev('weird-new-status')), null)
+})
+
+test('proActive: only a future pro_until counts', () => {
+  const now = Date.parse('2027-01-01T00:00:00Z')
+  assert.equal(proActive({ pro_until: '2027-01-02T00:00:00Z' }, now), true)
+  assert.equal(proActive({ pro_until: '2026-12-31T00:00:00Z' }, now), false)
+  for (const s of [null, undefined, {}, { pro_until: null }, { pro_until: 'garbage' }]) assert.equal(proActive(s, now), false)
 })

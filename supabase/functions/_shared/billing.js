@@ -44,3 +44,5 @@ export function proFromEvent(event) {
   else return null
   return { userId, pro_until: pro_until ?? null }
 }
+
+export const proActive = (sub, nowMs = Date.now()) => Date.parse(sub?.pro_until ?? '') > nowMs
