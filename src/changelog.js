@@ -3,6 +3,19 @@ export const APP_VERSION = __APP_VERSION__
 
 export const CHANGELOG = [
   {
+    version: '1.6.0', date: '2026-12-19',
+    new: [
+      'The big cover is now a vinyl record that spins slowly while music plays, on phones and in full screen',
+      'Swiping to skip is animated: the cover or mini player follows your finger, with the next song waiting underneath',
+      'Full screen on Windows: drag the record left or right to skip songs',
+      'Upgrade to Calify Pro, or manage it, from Settings',
+    ],
+    fixed: [
+      'Android: "Sync my library" now uploads the songs you already imported',
+      'Library sync says when it is waiting for Wi-Fi, and one unreadable song no longer holds up the rest',
+    ],
+  },
+  {
     version: '1.5.0', date: '2026-12-19',
     new: ['Swipe the mini player or the big cover left or right to skip songs'],
     fixed: [],
