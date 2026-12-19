@@ -87,7 +87,7 @@ Read a few days of `would[]`. Check that every `lapsed` user really let Pro end 
 npx supabase secrets set CLEANUP_LIVE=true
 ```
 
-Live runs return `{ "dry": false, "deleted": n }`. A file whose R2 delete fails keeps its row and is retried on the next run.
+Objects left behind by a deleted account (the trigger on `profiles` keeps their keys in `library_orphans`) show up as `{ "r2_key", "why": "orphan" }`, at most 200 a run, and go the same way. Live runs return `{ "dry": false, "deleted": n }`. A file whose R2 delete fails keeps its row and is retried on the next run.
 
 ## 5. Takedown procedure
 
@@ -128,4 +128,3 @@ The client section stays hidden until `VITE_TAKEDOWN_EMAIL` is set, so shipping 
 
 - The terms text in `src/terms.js` is a draft. Have it reviewed (ideally by a lawyer) before launch.
 - Whether this takedown procedure, its response times and any notice-and-counter-notice steps meet the rules where you and your users are. Nothing in this document is legal advice.
-- Account deletion leaves R2 objects orphaned (rows cascade, objects do not). This is a known gap, deferred.
