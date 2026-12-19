@@ -62,12 +62,24 @@ function run(cmd, args, cwd = root) {
 console.log(`Calify ${version} → github.com/jshmlnd/calify, tag ${tag}${dry ? ' (dry run: nothing runs)' : ''}\n`)
 run('npm', ['test'])
 run('npx', ['vite', 'build'])
-// Uploads the installer, its blockmap and latest.yml (what electron-updater reads) to a draft release tagged v<version>.
+// One draft up front: electron-builder uploads files in parallel, and with no release to find each upload made its own.
+const onGitHub = field => JSON.parse(execFileSync('gh', ['release', 'view', tag, '--json', field, '-R', 'jshmlnd/calify'], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))[field]
+let exists = false
+if (!dry) try { onGitHub('isDraft'); exists = true } catch {}   // left by a run that failed half-way: reuse it
+if (!exists) run('gh', ['release', 'create', tag, '--draft', '--target', sha, '--title', `Calify ${version}`, '--notes', notes, '-R', 'jshmlnd/calify'])
+// Uploads the installer, its blockmap and latest.yml (what electron-updater reads) to that draft.
 run('npx', ['electron-builder', '--win', 'nsis', '--publish', 'always'])
 run('npx', ['cap', 'sync', 'android'])
 run(win ? '.\\gradlew.bat' : './gradlew', ['assembleRelease'], join(root, 'android'))
 console.log(`> copy ${apkOut} ${apk}`)
 if (!dry) copyFileSync(apkOut, apk)
 run('gh', ['release', 'upload', tag, apk, '--clobber', '-R', 'jshmlnd/calify'])
+// Never publish a release with files missing: without latest.yml every installed Windows app fails its update check.
+const files = [`Calify-Setup-${version}.exe`, `Calify-Setup-${version}.exe.blockmap`, 'latest.yml', `Calify-${version}.apk`]
+if (dry) console.log(`> check that the draft has ${files.join(', ')}`)
+else {
+  const have = onGitHub('assets').map(a => a.name), missing = files.filter(f => !have.includes(f))
+  if (missing.length) { console.error(`\nNot published: the ${tag} draft is missing ${missing.join(', ')}. Look for a second ${tag} draft on GitHub.`); process.exit(1) }
+}
 run('gh', ['release', 'edit', tag, '--draft=false', '--target', sha, '--title', `Calify ${version}`, '--notes', notes, '-R', 'jshmlnd/calify'])
 console.log(dry ? '\nDry run done.' : `\nPublished: https://github.com/jshmlnd/calify/releases/tag/${tag}`)
