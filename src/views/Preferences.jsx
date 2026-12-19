@@ -52,7 +52,7 @@ function LibrarySync() {
         <progress className="usage" aria-label="Cloud storage used" value={used} max={QUOTA} />
       </Row>
       {pro && android && <Row label="Wi-Fi only" hint="Upload only on Wi-Fi.">
-        <Toggle label="Wi-Fi only" on={sync.wifiOnly} onClick={() => set({ sync: { ...sync, wifiOnly: !sync.wifiOnly } })} />
+        <Toggle label="Wi-Fi only" on={sync.wifiOnly} onClick={() => { set({ sync: { ...sync, wifiOnly: !sync.wifiOnly } }); runSync() }} />
       </Row>}
       {pro && sync.on && <Row label="Status"><span className="sub">{status}</span></Row>}
       <Row label="Cloud library"><button className="outline-btn sm" onClick={() => useStore.getState().go({ name: 'cloud' })}>Open cloud library</button></Row>

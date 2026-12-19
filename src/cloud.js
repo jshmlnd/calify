@@ -112,19 +112,23 @@ export async function restoreRow(row) {
 
 let running = false, again = false
 export async function runSync() {
-  const ok = () => { const s = S(); return s.user && isPro(s.planSub) && s.sync.on && s.cloud.terms === true && uploadAllowed(navigator.connection, s.sync.wifiOnly) }
+  const ready = () => { const s = S(); return s.user && isPro(s.planSub) && s.sync.on && s.cloud.terms === true }
+  const online = () => uploadAllowed(navigator.connection, S().sync.wifiOnly)
   if (running) { again = true; return }   // songs imported meanwhile get one more pass
-  if (!supabase || !ok()) return
+  if (!supabase || !ready()) return
+  if (!online()) return setCloud({ stopped: 'paused' })   // or the status would say "Up to date"
   running = true
   const uid = S().user.id
-  const stop = () => S().user?.id !== uid || !ok()
+  const stop = () => S().user?.id !== uid || !ready() || !online()
   try {
     setCloud({ busy: true, stopped: null, done: 0, total: 0 })   // total 0 while hashing: shown as "Preparing…"
     const shaById = new Map()
     for (const t of S().local) {
       if (stop()) return setCloud({ stopped: 'paused' })
-      const f = await localFile(t.id)
-      if (f && f.size <= MAX_FILE) shaById.set(t.id, await hashOf(t.id, f))   // bigger files can never upload: don't read them
+      try {
+        const f = await localFile(t.id)
+        if (f && f.size <= MAX_FILE) shaById.set(t.id, await hashOf(t.id, f))   // bigger files can never upload: don't read them
+      } catch { /* one unreadable file must not keep the rest out of the cloud */ }
     }
     const { rows, deletedShas } = S().cloud
     const cloudShas = new Set([...rows.map((r) => r.sha256), ...deletedShas])
@@ -134,7 +138,7 @@ export async function runSync() {
     const r = await runQueue(queue, async (t) => { const o = await uploadTrack(t); setCloud({ done: ++n }); return o }, stop)
     setCloud({ stopped: r.stopped })
     await refreshCloud()
-  } catch { /* sync is best effort: local songs are never affected */ } finally {
+  } catch { setCloud({ stopped: 'net' }) /* sync is best effort: local songs are never affected */ } finally {
     running = false
     if (S().cloud.busy) setCloud({ busy: false })
     if (again) { again = false; runSync() }

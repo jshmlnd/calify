@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { fmtBytes, usedBytes, lapse, uploadAllowed, nextUploads, missingFromDevice, errorText, runQueue, sha256Hex } from '../src/librarysync.js'
 
 test('fmtBytes', () => { assert.deepEqual([0, 512, 12288, 335544320, 1610612736].map(fmtBytes), ['0 B', '512 B', '12 KB', '320 MB', '1.5 GB']) })
@@ -14,7 +15,10 @@ test('lapse states and days left', () => {
   assert.deepEqual(lapse(at(), end + 30 * day), { state: 'grace', daysLeft: 0 })
   assert.equal(lapse(at(), end + 30 * day + 1).state, 'gone');  assert.equal(lapse(null, end).state, 'none')
 })
-test('uploadAllowed', () => { assert.equal(uploadAllowed({ type: 'cellular' }, true), false); assert.equal(uploadAllowed({ type: 'wifi' }, true), true); assert.equal(uploadAllowed({}, true), true); assert.equal(uploadAllowed(undefined, true), true); assert.equal(uploadAllowed({ type: 'cellular' }, false), true) })
+test('uploadAllowed', () => { assert.equal(uploadAllowed({ type: 'cellular' }, true), false); assert.equal(uploadAllowed({ type: 'wifi' }, true), true); assert.equal(uploadAllowed({}, true), true); assert.equal(uploadAllowed(undefined, true), true); assert.equal(uploadAllowed({ type: 'cellular' }, false), true); assert.equal(uploadAllowed({ type: 'unknown' }, true), true); assert.equal(uploadAllowed({ type: 'none' }, true), false) })
+test('Android can tell Wi-Fi from mobile data', () => {
+  assert.match(readFileSync(new URL('../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8'), /android\.permission\.ACCESS_NETWORK_STATE/)
+})
 test('nextUploads dedupes by hash and orders unhashed first', () => {
   const tracks = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }]
   const sha = new Map([['a', 'h1'], ['b', 'h1'], ['c', 'h2']])   // d has no hash yet; h2 is already in the cloud

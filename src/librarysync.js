@@ -23,7 +23,8 @@ export function lapse(sub, now) {
   return left >= 0 ? { state: 'grace', daysLeft: Math.ceil(left / 864e5) } : { state: 'gone', daysLeft: 0 }
 }
 
-export const uploadAllowed = (conn, wifiOnly) => !(wifiOnly && conn?.type && conn.type !== 'wifi' && conn.type !== 'ethernet')
+// A type the browser doesn't give, or gives as 'unknown', doesn't block: otherwise sync could never start there.
+export const uploadAllowed = (conn, wifiOnly) => !wifiOnly || ['wifi', 'ethernet', 'unknown'].includes(conn?.type ?? 'unknown')
 
 export function nextUploads(tracks, shaById, cloudShas) {
   const unhashed = [], fresh = [], seen = new Set()
